@@ -10,6 +10,7 @@ no paid APIs, no API keys.
 
 ```
 public/            the landing page (index.html, styles.css, app.js)
+public/es/         the Spanish page (index.html only — same CSS/JS, absolute paths)
 functions/api/     serverless endpoints — check.js (feasibility), lead.js (callbacks)
 shared/rules.js    the ADU rules engine (pure functions, unit-testable)
 shared/geocode.js  address -> coordinates + county (US Census geocoder, no key)
@@ -28,6 +29,31 @@ conditions." Anything outside LA/OC, or a parcel record that can't be read, fall
 through to "Needs a Closer Look" with the phone path — never a definitive answer. An
 address the geocoder can't find (or can't reach) gets an inline fix-it prompt at the
 form that was used, which also ends at the phone number.
+
+### Bilingual (English + Spanish)
+Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the default;
+`/es/` is the Spanish page. Nothing redirects by browser language — a visitor switches
+with the header link ("Español" / "English"), which stays visible on phones. Both pages
+carry the same three hreflang alternates (en, es, x-default → English) and both are in
+`public/sitemap.xml` with `xhtml:link` alternates. `/es/` reuses the same `styles.css`,
+`ds.css` and `app.js` by absolute path, and shares one business entity in JSON-LD (the
+same `@id` on www.diazblueprint.com — never a second business node).
+
+How the language flows through:
+- `public/app.js` reads `<html lang>` into `LANG` and picks `STRINGS.en` / `STRINGS.es`.
+  Add a language by adding a table — the render code never holds a literal string.
+- `app.js` sends `lang` in the `/api/check` body (the endpoint also accepts `?lang=`).
+- `functions/api/check.js` owns the lookup-stage copy (`LOOKUP_COPY`); `shared/rules.js`
+  owns the verdict copy (`COPY`). Both fall back to English for any unknown language,
+  and every response echoes the `lang` it answered in.
+- Leads carry `lang`, and Spanish leads get an `[ES]` prefix on the Formspree subject so
+  Margarita knows to call in Spanish. Every GA4 event carries a `lang` parameter.
+
+Spanish rules (enforced by `test/rules.test.js`, `test/strings.test.js`, `test/es.test.js`):
+usted throughout, sizes in "pies cuadrados", the verdict always hedged with "probable",
+no "¡", no exclamation marks, no form of "garantiz*" anywhere, and the Spanish AVOID list
+(exclusivo, de lujo, premium, soluciones, sin igual, el mejor, no se lo pierda, por tiempo
+limitado, actúe ahora). Spanish copy is written and human-reviewed, never machine-translated.
 
 Every response carries a `reason` so outcomes can be told apart (the page sends it
 with the `lot_check_result` GA4 event):

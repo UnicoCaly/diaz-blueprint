@@ -155,6 +155,16 @@ a:hover { text-decoration: underline; }
 .lc-pro-link { color: rgba(255,255,255,.75); font-size: 13px; margin-right: 14px; }
 .lc-pro-link:hover { color: #fff; }
 
+/* Header language switch (2026-09-15, audit decision B2). Underlined so it reads as
+   a control, not a slogan, and it must SURVIVE the mobile header collapse below —
+   it is the only way a Spanish-dominant visitor on a phone finds /es/. */
+.lc-lang-link {
+  color: var(--dbp-white); font-size: 13px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+.lc-lang-link:hover { color: #fff; }
+
 /* Hero plan warn label + compact relabel for long goal names */
 .plan-dim--warn { fill: #D97706; }
 .plan-label--small { font-size: 7.5px; letter-spacing: 1px; }
@@ -293,7 +303,11 @@ a:hover { text-decoration: underline; }
 .lc-proago__logo { height: 38px; width: auto; opacity: 0.92; }
 
 /* Labeled inputs inside the flex address forms */
-.lc-form .lc-labeled { flex: 1 1 280px; }
+/* The flex-basis only decides where the row wraps; the field still grows to fill
+   it. 240 (was 280) keeps the longer Spanish button ('Revisar mi lote — gratis',
+   244px) on the same row as the input inside the 521px hero column — at 280 the
+   button wrapped and sat 85px further down /es/. English renders identically. */
+.lc-form .lc-labeled { flex: 1 1 240px; }
 .lc-form .lc-labeled .dbp-input { width: 100%; }
 .lc-form { align-items: flex-end; }
 
@@ -331,6 +345,10 @@ a:hover { text-decoration: underline; }
   .dbp-header__espanol { display: none; }
   .lc-pro-link { display: none; }
   .dbp-header__est { display: none; }
+  /* The language switch stays — it is a control, not decoration. Tighten the row
+     so "Español" and the phone number both fit at 360px. */
+  .dbp-header__contact { gap: 10px; }
+  .lc-lang-link { margin-right: 0; }
   .dbp-logo--header { height: 40px; }
   #results, #pro-lane { scroll-margin-top: 80px; }
 

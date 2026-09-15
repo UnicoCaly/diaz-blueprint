@@ -10,7 +10,7 @@ import { checkAddress, onRequestPost, LOOKUP_REASONS } from '../functions/api/ch
 import { ENGINE_REASONS } from '../shared/rules.js';
 import { GeocodeError } from '../shared/geocode.js';
 import { ParcelLookupError } from '../shared/parcels.js';
-import { assertVoice, withFetch, jsonResponse } from './helpers.js';
+import { assertVoice, assertVoiceEs, withFetch, jsonResponse } from './helpers.js';
 
 const LOOK_NEXT_STEP =
   'Margarita’s team can read this lot by hand, the way we have since 1991. Leave your number and we’ll call you back, in English or Spanish. No pressure either way.';
@@ -157,4 +157,137 @@ test('POST /api/check: bad requests stay 400 without calling any lookup', async 
     assert.equal((await post('null')).status, 400);
   });
   assert.equal(calls.length, 0);
+});
+
+/* ===========================================================================
+   SPANISH (2026-09-15, audit decision B2). The endpoint answers in the language
+   the page asked for, English is the default, and every Spanish path clears the
+   Spanish voice guardrails. Lookup-stage copy lives in check.js; verdict copy
+   comes from shared/rules.js.
+   =========================================================================== */
+
+const LOOK_NEXT_STEP_ES =
+  'El equipo de Margarita puede revisar este terreno a mano, como lo hacemos desde 1991. Deje su teléfono y le llamamos, en español o en inglés. Sin compromiso.';
+
+function assertCardEs(body, { verdict, reason }, label) {
+  assert.equal(body.ok, true, `${label}: ok`);
+  assert.equal(body.lang, 'es', `${label}: answers in Spanish`);
+  assert.equal(body.verdict, verdict, `${label}: verdict`);
+  assert.equal(body.reason, reason, `${label}: reason`);
+  assert.ok(body.headline, `${label}: headline`);
+  assert.ok(body.notes.some((n) => n.includes('No es un permiso')), `${label}: Spanish disclaimer`);
+  if (verdict === 'look') assert.equal(body.nextStep, LOOK_NEXT_STEP_ES, `${label}: Spanish look next step`);
+  assertVoiceEs([body.headline, body.nextStep, ...body.notes, ...body.facts.map((f) => f.label)], label);
+}
+
+test('es: every lookup-stage reason comes back in Spanish', async () => {
+  const cases = [
+    ['geocode_miss', deps({ geo: null })],
+    ['geocode_error', deps({ geo: () => { throw new GeocodeError('timeout', 't'); } })],
+    ['outside_coverage', deps({ geo: GEO_SF })],
+    ['parcel_miss', deps({ geo: GEO_LA, la: null })],
+    ['parcel_error', deps({ geo: GEO_LA, la: () => { throw new ParcelLookupError('timeout', 't'); } })],
+  ];
+  for (const [reason, d] of cases) {
+    const body = await checkAddress('123 Example St, South Gate', d, 'es');
+    assertCardEs(body, { verdict: 'look', reason }, `es ${reason}`);
+    assert.doesNotMatch(body.headline, /[a-z] the [a-z]/i, `es ${reason}: no English left in the headline`);
+  }
+});
+
+test('es: an outage is still never blamed on the visitor’s address', async () => {
+  const body = await checkAddress('x', deps({ geo: () => { throw new GeocodeError('http', 'h', { status: 503 }) } }), 'es');
+  assert.match(body.headline, /no está respondiendo/);
+  assert.match(body.headline, /no de su dirección/);
+});
+
+test('es: a full verdict card carries Spanish facts labels and pies cuadrados', async () => {
+  const body = await checkAddress('x', deps({ geo: GEO_LA, la: SFR_LA }), 'es');
+  assertCardEs(body, { verdict: 'yes', reason: 'evaluated' }, 'es SFR');
+  const labels = body.facts.map((f) => f.label);
+  assert.ok(labels.includes('pies cuadrados de lote'), `facts label in Spanish, got ${JSON.stringify(labels)}`);
+  assert.ok(labels.includes('uso del suelo en el registro'));
+  assert.ok(body.facts.some((f) => f.num === '5,200'), 'the number formats the LA way in es-MX');
+  assert.ok(body.facts.some((f) => f.num === 'Casa de una familia'), 'land use is translated, not the raw county string');
+  for (const s of [...body.types.map((t) => t.note), ...body.notes]) {
+    assert.doesNotMatch(s, /\bsq ft\b/i, `no English units: "${s}"`);
+  }
+});
+
+test('es: OC low-confidence hedges in Spanish and marks the lot size estimated', async () => {
+  const oc = { ...SFR_LA, county: 'OC', dataConfidence: 'low', useDesc: null, classification: 'single_family' };
+  const body = await checkAddress('x', deps({ geo: GEO_OC, oc }), 'es');
+  assertCardEs(body, { verdict: 'conditions', reason: 'evaluated' }, 'es OC');
+  assert.match(body.headline, /probable/i);
+  assert.ok(body.facts.some((f) => f.label === 'pies cuadrados de lote (estimado)'));
+  assert.ok(body.facts.some((f) => f.num === 'Residencial'));
+});
+
+test('English stays the default: no lang, an unknown lang, and en all match', async () => {
+  const base = await checkAddress('x', deps({ geo: GEO_LA, la: SFR_LA }));
+  assert.equal(base.lang, 'en');
+  for (const lang of ['en', 'fr', '', undefined, null]) {
+    const body = await checkAddress('x', deps({ geo: GEO_LA, la: SFR_LA }), lang);
+    assert.equal(body.lang, 'en', `lang=${String(lang)} falls back to English`);
+    assert.equal(body.headline, base.headline);
+  }
+  const es = await checkAddress('x', deps({ geo: GEO_LA, la: SFR_LA }), 'es-MX');
+  assert.equal(es.lang, 'es', 'es-MX normalizes to es');
+});
+
+test('POST /api/check: lang rides in the body or the query string', async () => {
+  await withFetch(() => jsonResponse({ result: { addressMatches: [] } }), async () => {
+    const fromBody = await (await post({ address: '123 Main', lang: 'es' })).json();
+    assertCardEs(fromBody, { verdict: 'look', reason: 'geocode_miss' }, 'POST es body');
+
+    const res = await onRequestPost({
+      request: new Request('http://localhost/api/check?lang=es', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: '123 Main' }),
+      }),
+    });
+    assertCardEs(await res.json(), { verdict: 'look', reason: 'geocode_miss' }, 'POST es query');
+
+    const en = await (await post({ address: '123 Main' })).json();
+    assert.equal(en.lang, 'en');
+  });
+});
+
+test('POST /api/check: the 400 for a missing address is answered in the asked language', async () => {
+  const calls = await withFetch(() => jsonResponse({}), async () => {
+    const es = await post({ address: '  ', lang: 'es' });
+    assert.equal(es.status, 400);
+    const body = await es.json();
+    assert.equal(body.ok, false);
+    assert.equal(body.lang, 'es');
+    assert.equal(body.message, 'Escriba una dirección, por favor.');
+    const en = await (await post({ address: '  ' })).json();
+    assert.equal(en.message, 'Please enter an address.');
+  });
+  assert.equal(calls.length, 0, 'a bad request still calls no lookup');
+});
+
+test('es: a Spanish card never falls back to the county’s English use description', async () => {
+  const cases = [
+    ['other', 'Otro uso, no residencial'],
+    ['unknown', 'Sin clasificar en el registro'],
+    ['commercial', 'Comercial'],
+    ['vacant', 'Baldío'],
+    ['multi_family', 'Varias unidades'],
+    ['single_family', 'Casa de una familia'],
+  ];
+  for (const [classification, label] of cases) {
+    const parcel = { ...SFR_LA, classification, useDesc: 'Government Parcel', hasDwelling: classification !== 'vacant' };
+    const body = await checkAddress('x', deps({ geo: GEO_LA, la: parcel }), 'es');
+    const use = body.facts.find((f) => f.label === 'uso del suelo en el registro');
+    if (body.facts.length) {
+      assert.ok(use, `${classification}: a land-use fact is shown`);
+      assert.equal(use.num, label, `${classification}: translated land use`);
+      assert.notEqual(use.num, 'Government Parcel');
+    }
+  }
+  // English still prefers the county's own wording, which is more specific.
+  const en = await checkAddress('x', deps({ geo: GEO_LA, la: { ...SFR_LA, classification: 'other', useDesc: 'Government Parcel' } }), 'en');
+  assert.ok(en.facts.some((f) => f.num === 'Government Parcel'));
 });

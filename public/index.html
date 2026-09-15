@@ -14,6 +14,11 @@
   </script>
   <meta name="description" content="Free ADU feasibility check for Los Angeles &amp; Orange County. See what your lot likely allows — size, type, cost. Most answers in a few seconds. Hablamos Español." />
   <link rel="canonical" href="https://lotcheck.diazblueprint.com/" />
+  <!-- Bilingual pair (2026-09-15, audit decision B2). English stays the default and
+       the x-default; nothing redirects by browser language — the visitor chooses. -->
+  <link rel="alternate" hreflang="en" href="https://lotcheck.diazblueprint.com/" />
+  <link rel="alternate" hreflang="es" href="https://lotcheck.diazblueprint.com/es/" />
+  <link rel="alternate" hreflang="x-default" href="https://lotcheck.diazblueprint.com/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0072CE" />
   <meta property="og:title" content="Lot Check — the casita projects that fail usually fail at the lot" />
@@ -59,6 +64,9 @@
       </div>
       <div class="dbp-header__contact">
         <a class="lc-pro-link" href="#pro-lane">Contractors &amp; investors</a>
+        <!-- The language switch stays visible on phones (the 'Hablamos Español'
+             text beside it is hidden below 760px as decorative). -->
+        <a class="lc-lang-link" href="/es/" lang="es" hreflang="es">Español</a>
         <a class="dbp-phone" href="tel:+13235668096">323.566.8096</a>
         <span class="dbp-header__espanol" lang="es">Hablamos Español</span>
       </div>

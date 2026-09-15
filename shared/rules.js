@@ -7,15 +7,23 @@
  * guaranteed; anything a city controls is hedged.
  *
  * HONESTY GUARDRAIL (do not remove — see README):
- *   - The verdict is always "likely". Never a definitive yes/no — an automated
- *     check can't see easements, fire zones, overlays, HOA rules, or the counter.
+ *   - The verdict is always "likely" / "probable". Never a definitive yes/no — an
+ *     automated check can't see easements, fire zones, overlays, HOA rules, or the
+ *     counter.
  *   - Anything unusual (commercial, vacant, unknown) falls through to "look"
  *     (Needs a Closer Look) + a human/phone path. Never a denial.
  *   - No dead ends — a missed address gets an inline fix-it prompt that still
  *     ends at the phone number; results are never gated.
  *   - No promised approvals, no guarantees, no invented numbers.
  *
- * evaluate(facts) -> { verdict, reason, headline, types, costs, notes, nextStep }
+ * BILINGUAL (2026-09-15, audit decision B2): every visitor-facing string lives in
+ * a parallel table keyed by language — COPY.en / COPY.es. English is the default
+ * and the fallback; Spanish is written, not machine-translated, in usted form.
+ * Spanish copy avoids "garantiz*" entirely: the statutory floors are stated as
+ * what a city "no puede bloquear", which is both accurate and unmistakably not a
+ * promise from the firm.
+ *
+ * evaluate(facts, lang) -> { verdict, reason, headline, types, costs, notes, nextStep }
  *   in the exact shape public/app.js renders. `facts` is produced by check.js
  *   from county parcel data.
  */
@@ -49,50 +57,171 @@ export const ADU_RULES = {
   approval: { ministerial: true, reviewDays: 60 }, // §66317
 };
 
-const SHARED_DISCLAIMER =
-  'This is an automated first look at public county records and California ADU law — not a permit or a final zoning decision. Your city sets the final rules at plan check.';
+/** Languages the engine speaks. English is the default and the fallback. */
+export const LANGS = Object.freeze(['en', 'es']);
 
-const ADU_TYPES = {
-  detached: {
-    name: 'Detached ADU',
-    status: 'eligible',
-    note: 'A standalone unit in the yard. State law guarantees at least 800 sq ft; many cities allow up to about 1,200.',
+/** Normalize anything ('es-MX', 'ES', undefined) to a supported language code. */
+export function normalizeLang(lang) {
+  const l = String(lang || '').toLowerCase();
+  return l.startsWith('es') ? 'es' : 'en';
+}
+
+/* ---------------------------------------------------------------------------
+   PARALLEL STRING TABLES. Add a language by adding a key here — no render code
+   changes. Spanish register: usted, warm and plain, the way a Lynwood neighbor
+   who runs a drafting office would say it. "pies cuadrados", never "sq ft".
+   --------------------------------------------------------------------------- */
+
+const COPY = {
+  en: {
+    disclaimer:
+      'This is an automated first look at public county records and California ADU law — not a permit or a final zoning decision. Your city sets the final rules at plan check.',
+    types: {
+      detached: {
+        name: 'Detached ADU',
+        status: 'eligible',
+        note: 'A standalone unit in the yard. State law guarantees at least 800 sq ft; many cities allow up to about 1,200.',
+      },
+      attached: {
+        name: 'Attached ADU',
+        status: 'eligible',
+        note: 'Built onto your house. A city can cap it at half your home’s size. But state law won’t let that cap go below 800 sq ft.',
+      },
+      conversion: {
+        name: 'Garage or space conversion',
+        status: 'eligible',
+        note: 'Convert an existing garage or part of the house. Usually the simplest path — no added setbacks, and no replacement parking required.',
+      },
+      jadu: {
+        name: 'Junior ADU (JADU)',
+        status: 'eligible',
+        note: 'Up to 500 sq ft inside your home’s walls. Owner-occupancy only applies if it shares a bathroom with the main house.',
+      },
+      mfConversion: {
+        name: 'Convert non-livable space',
+        status: 'eligible',
+        note: 'State law lets you turn storage, boiler rooms, or garages into at least one unit — up to 25% of your existing units.',
+      },
+      mfDetached: {
+        name: 'Detached ADUs (up to 8)',
+        status: 'eligible',
+        note: 'On a lot with existing units, you can add up to eight detached ADUs, capped at your current unit count.',
+      },
+    },
+    costs: {
+      conversion: { name: 'Garage / space conversion', range: '$100K–$200K', note: 'usually the lowest-cost path' },
+      attached: { name: 'Attached ADU', range: '$150K–$300K' },
+      detached: { name: 'Detached ADU', range: '$200K–$400K+', note: 'varies most with size and finishes' },
+    },
+    nextStep: {
+      yes:
+        'Your next step is a permit-ready plan set — the part we handle, and we’re the firm that gets plans through, even the ones another designer couldn’t finish. Leave your name and number and Margarita’s team will call you back, in English or Spanish.',
+      conditions:
+        'Your next step is a quick look at the specifics for your lot and city, then a permit-ready plan set. Leave your name and number and Margarita’s team will call you back, in English or Spanish.',
+      look:
+        'Margarita’s team can read this lot by hand, the way we have since 1991. Leave your number and we’ll call you back, in English or Spanish. No pressure either way.',
+    },
+    headline: {
+      nonResidential:
+        'County records show this parcel as non-residential, so the usual residential ADU rules don’t clearly apply. That doesn’t mean nothing can be done here — it means it’s worth a real look.',
+      noDwelling:
+        'This looks like vacant land with no home on record. ADUs are tied to a primary residence — but you can often build a house and an ADU together, and that’s a plan worth drawing properly.',
+      multiFamily:
+        'You’re likely looking at a multi-unit property — and California now allows a lot here: converting non-livable space into units, plus up to eight detached ADUs (capped at your current unit count). The right mix takes a real look.',
+      unclassified:
+        'We couldn’t classify this lot cleanly from the county record. That happens with newer parcels and unusual records — and it doesn’t mean you can’t build.',
+      lowConfidence:
+        'Your lot looks like a good candidate for an ADU. Orange County’s public records don’t confirm land use the way we’d like, so a quick human check makes the verdict solid.',
+      yes:
+        'Good news — your lot looks like a strong candidate for an ADU. California’s statewide rules are on your side here.',
+    },
+    note: {
+      nonResidential: 'If this is actually a home and the records are out of date, tell us and we’ll read the lot ourselves.',
+      noDwelling: 'If there’s already a home here that the records are missing, let us know and we’ll take a closer look.',
+      multiFamily: 'On multifamily lots the conversion and detached allowances can stack, so there’s often more capacity than owners expect.',
+      smallLot:
+        'Your lot is on the smaller side, so a garage conversion or a junior ADU is often the most realistic path — though state law still protects an 800 sq ft detached unit, if it fits with 4-foot side and rear setbacks.',
+      jaduOwnerOccupancy: 'A junior ADU may require you to live on-site only if it shares a bathroom with the main house (2026 rule).',
+    },
   },
-  attached: {
-    name: 'Attached ADU',
-    status: 'eligible',
-    note: 'Built onto your house. A city can cap it at half your home’s size. But state law won’t let that cap go below 800 sq ft.',
-  },
-  conversion: {
-    name: 'Garage or space conversion',
-    status: 'eligible',
-    note: 'Convert an existing garage or part of the house. Usually the simplest path — no added setbacks, and no replacement parking required.',
-  },
-  jadu: {
-    name: 'Junior ADU (JADU)',
-    status: 'eligible',
-    note: 'Up to 500 sq ft inside your home’s walls. Owner-occupancy only applies if it shares a bathroom with the main house.',
-  },
-  mfConversion: {
-    name: 'Convert non-livable space',
-    status: 'eligible',
-    note: 'State law lets you turn storage, boiler rooms, or garages into at least one unit — up to 25% of your existing units.',
-  },
-  mfDetached: {
-    name: 'Detached ADUs (up to 8)',
-    status: 'eligible',
-    note: 'On a lot with existing units, you can add up to eight detached ADUs, capped at your current unit count.',
+
+  es: {
+    disclaimer:
+      'Esta es una primera revisión automática de los registros públicos del condado y de la ley de ADU de California. No es un permiso ni una decisión final de zonificación. Su ciudad pone las reglas finales cuando revisa los planos.',
+    types: {
+      detached: {
+        name: 'ADU separada',
+        status: 'eligible',
+        note: 'Una casita independiente en el patio. Por ley del estado, su ciudad no puede bloquear 800 pies cuadrados; muchas ciudades permiten hasta unos 1,200.',
+      },
+      attached: {
+        name: 'ADU pegada a la casa',
+        status: 'eligible',
+        note: 'Construida pegada a su casa. La ciudad puede limitarla a la mitad del tamaño de su casa, pero la ley del estado no deja que ese límite baje de 800 pies cuadrados.',
+      },
+      conversion: {
+        name: 'Conversión del garaje o de un espacio',
+        status: 'eligible',
+        note: 'Convertir el garaje o una parte de la casa. Casi siempre es el camino más sencillo: no pide separaciones nuevas y no le exigen reponer el estacionamiento.',
+      },
+      jadu: {
+        name: 'JADU (unidad junior)',
+        status: 'eligible',
+        note: 'Una JADU es una unidad chica, de hasta 500 pies cuadrados, dentro de las paredes de su casa. Le piden vivir en la propiedad solo si comparte el baño con la casa principal.',
+      },
+      mfConversion: {
+        name: 'Convertir espacio no habitable',
+        status: 'eligible',
+        note: 'La ley del estado deja convertir bodegas, cuartos de máquinas o garajes en por lo menos una unidad, hasta el 25% de las unidades que ya tiene.',
+      },
+      mfDetached: {
+        name: 'ADU separadas (hasta 8)',
+        status: 'eligible',
+        note: 'En un lote con unidades existentes puede agregar hasta ocho ADU separadas, sin pasar del número de unidades que tiene hoy.',
+      },
+    },
+    costs: {
+      conversion: { name: 'Conversión de garaje o espacio', range: '$100K–$200K', note: 'casi siempre el camino más económico' },
+      attached: { name: 'ADU pegada a la casa', range: '$150K–$300K' },
+      detached: { name: 'ADU separada', range: '$200K–$400K+', note: 'lo que más lo mueve es el tamaño y los acabados' },
+    },
+    nextStep: {
+      yes:
+        'Su siguiente paso es un juego de planos listo para permiso. Esa es la parte que nosotros hacemos, y somos la oficina que saca los planos adelante, hasta los que otro dibujante no pudo terminar. Deje su nombre y su teléfono y el equipo de Margarita le llama, en español o en inglés.',
+      conditions:
+        'Su siguiente paso es revisar los detalles de su terreno y de su ciudad, y después un juego de planos listo para permiso. Deje su nombre y su teléfono y el equipo de Margarita le llama, en español o en inglés.',
+      look:
+        'El equipo de Margarita puede revisar este terreno a mano, como lo hacemos desde 1991. Deje su teléfono y le llamamos, en español o en inglés. Sin compromiso.',
+    },
+    headline: {
+      nonResidential:
+        'Los registros del condado muestran esta propiedad como no residencial, así que las reglas normales de ADU para casas no aplican con claridad. Eso no quiere decir que aquí no se pueda hacer nada; quiere decir que vale la pena revisarlo en persona.',
+      noDwelling:
+        'Esto se ve como terreno baldío, sin casa en el registro. Una ADU va unida a una casa principal, pero muchas veces se puede construir la casa y la casita juntas, y ese es un plano que vale la pena dibujar bien.',
+      multiFamily:
+        'Es probable que esta sea una propiedad de varias unidades, y California ahora permite bastante aquí: convertir espacios que no son habitables en unidades, más hasta ocho ADU separadas, sin pasar del número de unidades que ya tiene. La combinación correcta necesita una revisión de verdad.',
+      unclassified:
+        'No pudimos clasificar este terreno con claridad en el registro del condado. Eso pasa con lotes nuevos y con registros poco comunes, y no quiere decir que usted no pueda construir.',
+      lowConfidence:
+        'Es probable que su terreno sirva para una ADU. Los registros públicos del condado de Orange no confirman el uso del suelo como quisiéramos, así que una revisión rápida por una persona deja el resultado firme.',
+      yes:
+        'Buenas noticias: es probable que su terreno sirva para una ADU. Se ve como un candidato fuerte, y las reglas del estado de California están de su lado aquí.',
+    },
+    note: {
+      nonResidential: 'Si en realidad esto es una casa y el registro está atrasado, díganos y nosotros revisamos el terreno.',
+      noDwelling: 'Si aquí ya hay una casa y al registro le falta, avísenos y lo revisamos de cerca.',
+      multiFamily: 'En propiedades de varias unidades, lo de la conversión y lo de las ADU separadas se puede juntar, así que muchas veces hay más capacidad de la que los dueños esperan.',
+      smallLot:
+        'Su terreno es de los chicos, así que convertir el garaje o hacer una JADU casi siempre es el camino más realista. Aun así, la ley del estado protege una unidad separada de 800 pies cuadrados, si cabe con 4 pies de separación a los lados y atrás.',
+      jaduOwnerOccupancy: 'Una JADU le puede pedir que usted viva en la propiedad solo si comparte el baño con la casa principal (regla de 2026).',
+    },
   },
 };
 
-// Rough Southern California construction ballparks, 2026. Cost to BUILD (paid to a
-// contractor) — separate from Diaz Blueprint’s plan-set fee (from $4,800, priced by project).
-// Wide ranges on purpose: real cost swings with size, site, and finishes.
-const ADU_COSTS = {
-  conversion: { name: 'Garage / space conversion', range: '$100K–$200K', note: 'usually the lowest-cost path' },
-  attached: { name: 'Attached ADU', range: '$150K–$300K' },
-  detached: { name: 'Detached ADU', range: '$200K–$400K+', note: 'varies most with size and finishes' },
-};
+/** The string table for a language, with English as the fallback. */
+export function copyFor(lang) {
+  return COPY[normalizeLang(lang)] || COPY.en;
+}
 
 /**
  * Why a card came out the way it did — for analytics and for the front end, which
@@ -102,26 +231,28 @@ const ADU_COSTS = {
  */
 export const ENGINE_REASONS = Object.freeze(['evaluated', 'non_residential', 'no_dwelling', 'unclassified']);
 
-function result(verdict, { headline, types = [], costs = [], notes = [], nextStep, reason = 'evaluated' }) {
-  return { verdict, reason, headline, types, costs, notes: [...notes, SHARED_DISCLAIMER], nextStep };
+function result(verdict, { headline, types = [], costs = [], notes = [], nextStep, reason = 'evaluated', lang = 'en' }) {
+  return {
+    verdict,
+    reason,
+    lang: normalizeLang(lang),
+    headline,
+    types,
+    costs,
+    notes: [...notes, copyFor(lang).disclaimer],
+    nextStep,
+  };
 }
-
-const NEXT_STEP = {
-  yes:
-    'Your next step is a permit-ready plan set — the part we handle, and we’re the firm that gets plans through, even the ones another designer couldn’t finish. Leave your name and number and Margarita’s team will call you back, in English or Spanish.',
-  conditions:
-    'Your next step is a quick look at the specifics for your lot and city, then a permit-ready plan set. Leave your name and number and Margarita’s team will call you back, in English or Spanish.',
-  look:
-    'Margarita’s team can read this lot by hand, the way we have since 1991. Leave your number and we’ll call you back, in English or Spanish. No pressure either way.',
-};
 
 /**
  * Build a "Needs a Closer Look" result with a context-specific headline. Exported
  * so the orchestrator can produce geocode/coverage/parcel-miss cards that share
  * the engine's disclaimer and phone-path copy. (Keeps all copy in one place.)
+ * The caller supplies an already-localized headline/notes; `lang` picks the
+ * matching disclaimer and next-step copy.
  */
-export function lookResult(headline, extraNotes = [], reason = 'unclassified') {
-  return result('look', { headline, notes: extraNotes, nextStep: NEXT_STEP.look, reason });
+export function lookResult(headline, extraNotes = [], reason = 'unclassified', lang = 'en') {
+  return result('look', { headline, notes: extraNotes, nextStep: copyFor(lang).nextStep.look, reason, lang });
 }
 
 /**
@@ -132,84 +263,69 @@ export function lookResult(headline, extraNotes = [], reason = 'unclassified') {
  * @param {boolean|null} facts.hasDwelling
  * @param {'high'|'low'} facts.dataConfidence   // OC has no use code -> 'low'
  * @param {number|null} [facts.units]
+ * @param {'en'|'es'} [lang]  visitor's language; anything unknown falls back to English
  */
-export function evaluate(facts) {
+export function evaluate(facts, lang = 'en') {
   const f = facts || {};
+  const L = normalizeLang(lang);
+  const C = copyFor(L);
   const cls = f.classification || 'unknown';
   const lotSqft = Number.isFinite(f.lotSqft) ? f.lotSqft : null;
   const lowConfidence = f.dataConfidence === 'low';
 
   // --- Non-residential: out of the residential ADU lane. Hand to a human. ---
   if (cls === 'commercial' || cls === 'other') {
-    return lookResult(
-      'County records show this parcel as non-residential, so the usual residential ADU rules don’t clearly apply. That doesn’t mean nothing can be done here — it means it’s worth a real look.',
-      ['If this is actually a home and the records are out of date, tell us and we’ll read the lot ourselves.'],
-      'non_residential'
-    );
+    return lookResult(C.headline.nonResidential, [C.note.nonResidential], 'non_residential', L);
   }
 
   // --- Vacant / no primary dwelling: ADUs are tied to a primary residence. ---
   if (cls === 'vacant' || f.hasDwelling === false) {
-    return lookResult(
-      'This looks like vacant land with no home on record. ADUs are tied to a primary residence — but you can often build a house and an ADU together, and that’s a plan worth drawing properly.',
-      ['If there’s already a home here that the records are missing, let us know and we’ll take a closer look.'],
-      'no_dwelling'
-    );
+    return lookResult(C.headline.noDwelling, [C.note.noDwelling], 'no_dwelling', L);
   }
 
   // --- Multifamily: a lot is possible, but the mix needs a real look. ---
   if (cls === 'multi_family') {
     return result('conditions', {
-      headline:
-        'You’re likely looking at a multi-unit property — and California now allows a lot here: converting non-livable space into units, plus up to eight detached ADUs (capped at your current unit count). The right mix takes a real look.',
-      types: [ADU_TYPES.mfConversion, ADU_TYPES.mfDetached],
-      costs: [ADU_COSTS.conversion, ADU_COSTS.detached],
-      notes: ['On multifamily lots the conversion and detached allowances can stack, so there’s often more capacity than owners expect.'],
-      nextStep: NEXT_STEP.conditions,
+      headline: C.headline.multiFamily,
+      types: [C.types.mfConversion, C.types.mfDetached],
+      costs: [C.costs.conversion, C.costs.detached],
+      notes: [C.note.multiFamily],
+      nextStep: C.nextStep.conditions,
+      lang: L,
     });
   }
 
   // --- Unknown / unclassifiable residential: hedge to a human look. ---
   if (cls !== 'single_family' && cls !== 'residential_other') {
-    return lookResult(
-      'We couldn’t classify this lot cleanly from the county record. That happens with newer parcels and unusual records — and it doesn’t mean you can’t build.',
-      [],
-      'unclassified'
-    );
+    return lookResult(C.headline.unclassified, [], 'unclassified', L);
   }
 
   // --- Single-family residential: the strong case. ---
-  const types = [ADU_TYPES.detached, ADU_TYPES.attached, ADU_TYPES.conversion, ADU_TYPES.jadu];
-  const costs = [ADU_COSTS.conversion, ADU_COSTS.attached, ADU_COSTS.detached];
+  const types = [C.types.detached, C.types.attached, C.types.conversion, C.types.jadu];
+  const costs = [C.costs.conversion, C.costs.attached, C.costs.detached];
   const notes = [];
 
-  if (lotSqft != null && lotSqft < 2500) {
-    notes.push(
-      'Your lot is on the smaller side, so a garage conversion or a junior ADU is often the most realistic path — though state law still protects an 800 sq ft detached unit, if it fits with 4-foot side and rear setbacks.'
-    );
-  }
-  notes.push(
-    'A junior ADU may require you to live on-site only if it shares a bathroom with the main house (2026 rule).'
-  );
+  if (lotSqft != null && lotSqft < 2500) notes.push(C.note.smallLot);
+  notes.push(C.note.jaduOwnerOccupancy);
 
   if (lowConfidence) {
     // Orange County: residential by the bedroom signal, but no use code to confirm.
     return result('conditions', {
-      headline:
-        'Your lot looks like a good candidate for an ADU. Orange County’s public records don’t confirm land use the way we’d like, so a quick human check makes the verdict solid.',
+      headline: C.headline.lowConfidence,
       types,
       costs,
       notes,
-      nextStep: NEXT_STEP.conditions,
+      nextStep: C.nextStep.conditions,
+      lang: L,
     });
   }
 
   return result('yes', {
-    headline:
-      'Good news — your lot looks like a strong candidate for an ADU. California’s statewide rules are on your side here.',
+    headline: C.headline.yes,
     types,
     costs,
     notes,
-    nextStep: NEXT_STEP.yes,
+    nextStep: C.nextStep.yes,
+    lang: L,
   });
 }
