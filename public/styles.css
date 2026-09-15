@@ -53,6 +53,17 @@ a:hover { text-decoration: underline; }
 .lc-hero-call { font-size: 14.5px; color: var(--dbp-gray-700); margin-top: 16px; }
 .lc-microcopy { font-size: 12.5px; color: var(--dbp-gray-500); margin-top: 10px; font-style: italic; }
 
+/* Form-first hero (2026-09-15, review rec 1): the address form sits right under the
+   sub, then microcopy, a plain trust line, the Spanish line, the lede, the chips. */
+.dbp-hero { padding-top: 36px; }
+.dbp-hero .dbp-hero__sub { line-height: 1.5; margin-bottom: 14px; }
+.lc-hero-copy .lc-microcopy { margin-top: 8px; line-height: 1.5; }
+/* Plain factual line, deliberately not styled as a badge. */
+.lc-hero-trust { font-size: 13.5px; color: var(--dbp-gray-700); margin-top: 6px; line-height: 1.5; }
+.lc-nowrap { white-space: nowrap; }
+.lc-hero-copy .dbp-hero__espanol { margin: 14px 0 8px; line-height: 1.5; }
+.lc-hero-copy .lc-goalrow { margin-top: 16px; }
+
 /* Address form: input grows, button hugs its label. Uses dbp-input + dbp-btn. */
 .lc-form { display: flex; gap: 10px; flex-wrap: wrap; }
 .lc-form .dbp-input { flex: 1 1 280px; width: auto; }
@@ -343,6 +354,12 @@ a:hover { text-decoration: underline; }
 
   /* Footer inline links: vertical breathing room (were ~24px, tightly stacked). */
   .dbp-footer div { line-height: 2.1; }
+
+  /* Variant B, opt-in only (Carlos's call): add .lc-hero--compact to section.dbp-hero
+     for a smaller two-line title, "ADU LOT" over "CHECK". Not applied in the markup. */
+  .lc-hero--compact { padding-top: 24px; }
+  .lc-hero--compact h1.lc-h1-stack { font-size: clamp(40px, 11.5vw, 48px); line-height: 0.95; margin-bottom: 14px; }
+  .lc-hero--compact .lc-h1-stack span:nth-child(-n+2) { display: inline; }
 }
 @media (min-width: 761px) and (max-width: 1080px) {
   .lc-types { grid-template-columns: 1fr 1fr; }
