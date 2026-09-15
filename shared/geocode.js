@@ -2,10 +2,32 @@
  * Address -> coordinates + county, via the FREE US Census Geocoder (no API key).
  * One call to geographies/onelineaddress returns the matched address, lon/lat,
  * and the county/state. Verified live against the Public_AR_Current benchmark.
+ *
+ * Outcomes are kept apart so a lookup outage is never blamed on the visitor:
+ *   - a match            -> resolves to the normalized geo object
+ *   - a true no-match    -> resolves to null (HTTP 200 with empty addressMatches,
+ *                           or HTTP 400 rejecting the address text itself)
+ *   - an HTTP error, a timeout, a network failure or an unreadable response
+ *                        -> rejects with a GeocodeError
  */
 
 const CENSUS_URL =
   'https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress';
+
+/** The geocoder didn't answer usably (HTTP error, timeout, network, bad body). */
+export class GeocodeError extends Error {
+  /**
+   * @param {'http'|'timeout'|'network'|'bad_response'} kind
+   * @param {string} message
+   * @param {object} [extra]
+   */
+  constructor(kind, message, extra = {}) {
+    super(message);
+    this.name = 'GeocodeError';
+    this.kind = kind;
+    Object.assign(this, extra);
+  }
+}
 
 /**
  * @param {string} address
@@ -14,7 +36,7 @@ const CENSUS_URL =
  * @returns {Promise<null | {
  *   matchedAddress: string|null, lon: number, lat: number,
  *   county: string|null, countyFips5: string|null, state: string|null
- * }>}
+ * }>}  null = no match. Rejects with GeocodeError when the lookup itself fails.
  */
 export async function geocodeAddress(address, opts = {}) {
   const { timeoutMs = 8000 } = opts;
@@ -31,21 +53,46 @@ export async function geocodeAddress(address, opts = {}) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let data;
   try {
-    const resp = await fetch(`${CENSUS_URL}?${params}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json', 'User-Agent': 'dbp-lotcheck/1.0' },
-    });
-    if (!resp || !resp.ok) return null;
-    data = await resp.json();
-  } catch {
-    return null; // network error or timeout
+    let resp;
+    try {
+      resp = await fetch(`${CENSUS_URL}?${params}`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json', 'User-Agent': 'dbp-lotcheck/1.0' },
+      });
+    } catch (err) {
+      if (controller.signal.aborted) {
+        throw new GeocodeError('timeout', `Census geocoder timed out after ${timeoutMs} ms`);
+      }
+      throw new GeocodeError('network', 'Census geocoder request failed', { cause: err });
+    }
+    // The Census API rejects an unusable address itself (empty, over 100 characters)
+    // with HTTP 400 + {errors:["Address ..."]}. That is the visitor's input, so it
+    // counts as a no-match, not an outage.
+    if (resp && resp.status === 400 && (await isAddressRejection(resp))) return null;
+    if (!resp || !resp.ok) {
+      throw new GeocodeError('http', `Census geocoder HTTP ${resp ? resp.status : 'no response'}`, {
+        status: resp ? resp.status : 0,
+      });
+    }
+    try {
+      data = await resp.json();
+    } catch (err) {
+      if (controller.signal.aborted) {
+        throw new GeocodeError('timeout', `Census geocoder timed out after ${timeoutMs} ms`);
+      }
+      throw new GeocodeError('bad_response', 'Census geocoder returned unreadable JSON', { cause: err });
+    }
   } finally {
     clearTimeout(timer);
   }
 
-  // No-match returns HTTP 200 with an empty addressMatches array.
+  // No-match returns HTTP 200 with an empty addressMatches array. Anything without
+  // that array (e.g. a 200 carrying {errors}) is a service problem, not a miss.
   const matches = data && data.result && data.result.addressMatches;
-  if (!Array.isArray(matches) || matches.length === 0) return null;
+  if (!Array.isArray(matches)) {
+    throw new GeocodeError('bad_response', 'Census geocoder response had no addressMatches');
+  }
+  if (matches.length === 0) return null;
 
   const m = matches[0];
   const lon = Number(m && m.coordinates && m.coordinates.x);
@@ -67,4 +114,16 @@ export async function geocodeAddress(address, opts = {}) {
       (m.geographies && m.geographies.States && m.geographies.States[0] && m.geographies.States[0].STUSAB) ||
       null,
   };
+}
+
+// HTTP 400 whose body names the address as the problem (verified live 2026-09-15:
+// a 200-character string -> 400 {"errors":["Address cannot be empty and cannot
+// exceed 100 characters"]}). Any other 400 stays an error.
+async function isAddressRejection(resp) {
+  try {
+    const body = await resp.json();
+    return Array.isArray(body && body.errors) && body.errors.some((e) => /address/i.test(String(e)));
+  } catch {
+    return false;
+  }
 }

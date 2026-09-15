@@ -396,3 +396,34 @@ a:hover { text-decoration: underline; }
 
 /* 404 page heading in the brand face */
 .lc-404 h1 { font-family: var(--dbp-font-head); font-weight: 800; font-size: clamp(28px, 4vw, 40px); line-height: 1.2; margin: 8px 0 12px; }
+
+/* ==========================================================================
+   2026-09 bad-address pass (branch lc-bad-address) — appended block.
+   1) .lc-form-msg: the inline fix-it / outage prompt app.js inserts right after
+      the address input of the form that was used (hero or bottom). It takes its
+      own row in the flex form, so it sits directly under the field.
+   2) .lc-recheck: the "Check a different address" link at the top of every
+      result card.
+   ========================================================================== */
+.lc-form > .lc-form-msg { flex: 1 1 100%; }
+.lc-form-msg {
+  margin: 0; padding: 10px 14px;
+  font-size: 14.5px; line-height: 1.5; font-style: normal; text-align: left;
+  color: var(--dbp-dark); background: #FDF3E7;
+  border-left: 3px solid #B45309; border-radius: 4px;
+}
+.lc-form-msg a { color: #005DA6; white-space: nowrap; }
+.lc-form .dbp-input[aria-invalid="true"] { border-color: #B45309; }
+
+.lc-recheck {
+  margin: 0; padding: 8px 28px;
+  background: var(--dbp-warm); border-bottom: 1px solid var(--dbp-gray-200);
+  font-size: 14px; line-height: 1.4;
+}
+.lc-recheck__link {
+  display: inline-block; padding: 6px 0; /* 24px+ tap target */
+  color: #005DA6; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .lc-recheck { padding-left: 20px; padding-right: 20px; }
+}

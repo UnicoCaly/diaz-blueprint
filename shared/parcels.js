@@ -9,8 +9,14 @@
  * which often lands in the road right-of-way between parcels — so an exact
  * point-in-polygon test misses. We try the exact point first, then fall back to a
  * small search buffer and disambiguate by house number when more than one parcel
- * is in range. Each function returns a normalized parcel object or null, and never
- * throws — any failure resolves to null so the orchestrator falls through to "look".
+ * is in range.
+ *
+ * Outcomes are kept apart so check.js can tell a record gap from an outage:
+ *   - a parcel found      -> resolves to a normalized parcel object
+ *   - no parcel in range  -> resolves to null (a true miss)
+ *   - an HTTP error, a timeout, a network failure, an ArcGIS {error} body or an
+ *     unreadable response -> rejects with a ParcelLookupError
+ * Either way the orchestrator still ends at a "look" card with the phone path.
  */
 
 const LA_PARCEL_LAYER =
@@ -32,7 +38,23 @@ function houseNoOf(s) {
   return m ? m[1] : null;
 }
 
-// Run an ArcGIS point/buffer intersect; returns the features array ([] on miss/error).
+/** A county parcel service didn't answer usably. */
+export class ParcelLookupError extends Error {
+  /**
+   * @param {'http'|'timeout'|'network'|'service_error'|'bad_response'} kind
+   * @param {string} message
+   * @param {object} [extra]
+   */
+  constructor(kind, message, extra = {}) {
+    super(message);
+    this.name = 'ParcelLookupError';
+    this.kind = kind;
+    Object.assign(this, extra);
+  }
+}
+
+// Run an ArcGIS point/buffer intersect. Resolves to the features array ([] = nothing
+// there); rejects with ParcelLookupError when the service itself fails.
 async function queryFeatures(layer, lon, lat, outFields, returnGeometry, distance, timeoutMs) {
   const params = new URLSearchParams({
     geometry: `${lon},${lat}`,
@@ -51,26 +73,56 @@ async function queryFeatures(layer, lon, lat, outFields, returnGeometry, distanc
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timedOut = () => new ParcelLookupError('timeout', `Parcel service timed out after ${timeoutMs} ms`);
   try {
-    const res = await fetch(`${layer}?${params}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-      cf: { cacheTtl: 86400, cacheEverything: true }, // parcel data changes rarely
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!data || data.error || !Array.isArray(data.features)) return []; // ArcGIS: 200 + {error}
+    let res;
+    try {
+      res = await fetch(`${layer}?${params}`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+        cf: { cacheTtl: 86400, cacheEverything: true }, // parcel data changes rarely
+      });
+    } catch (err) {
+      if (controller.signal.aborted) throw timedOut();
+      throw new ParcelLookupError('network', 'Parcel service request failed', { cause: err });
+    }
+    if (!res || !res.ok) {
+      throw new ParcelLookupError('http', `Parcel service HTTP ${res ? res.status : 'no response'}`, {
+        status: res ? res.status : 0,
+      });
+    }
+    let data;
+    try {
+      data = await res.json();
+    } catch (err) {
+      if (controller.signal.aborted) throw timedOut();
+      throw new ParcelLookupError('bad_response', 'Parcel service returned unreadable JSON', { cause: err });
+    }
+    if (data && data.error) {
+      // ArcGIS reports its own failures as HTTP 200 + {error:{code,message}}.
+      throw new ParcelLookupError('service_error', `Parcel service error ${data.error.code || ''}`.trim());
+    }
+    if (!data || !Array.isArray(data.features)) {
+      throw new ParcelLookupError('bad_response', 'Parcel service response had no features array');
+    }
     return data.features;
-  } catch {
-    return [];
   } finally {
     clearTimeout(timer);
   }
 }
 
 // Exact point first; if nothing, buffer and pick the house-number match (else nearest/first).
+// A failed exact query still falls back to the buffer (as before), and the buffer
+// covers the exact point, so an empty buffer result is a true miss. Only a failing
+// buffer query rejects.
 async function resolveParcel(layer, lon, lat, { outFields, returnGeometry, houseNo, getNo, timeoutMs }) {
-  let features = await queryFeatures(layer, lon, lat, outFields, returnGeometry, 0, timeoutMs);
+  let features = [];
+  try {
+    features = await queryFeatures(layer, lon, lat, outFields, returnGeometry, 0, timeoutMs);
+  } catch (err) {
+    if (!(err instanceof ParcelLookupError)) throw err;
+    features = [];
+  }
   if (features.length === 0) {
     features = await queryFeatures(layer, lon, lat, outFields, returnGeometry, BUFFER_METERS, timeoutMs);
   }
@@ -84,7 +136,8 @@ async function resolveParcel(layer, lon, lat, { outFields, returnGeometry, house
  * LA County Assessor parcel under a point.
  * @returns {Promise<null | {county:'LA', classification:string, lotSqft:number|null,
  *   hasDwelling:boolean, dataConfidence:'high', units:number|null, useType:string|null,
- *   useDesc:string|null, parcelAddress:string|null}>}
+ *   useDesc:string|null, parcelAddress:string|null}>}  null = no parcel found.
+ *   Rejects with ParcelLookupError when the Assessor service fails.
  */
 export async function lookupLAParcel(lon, lat, opts = {}) {
   const { timeoutMs = 8000, houseNo = null } = opts;
@@ -152,7 +205,8 @@ function ringsToSqft(geometry) {
  * downstream (dataConfidence: 'low').
  * @returns {Promise<null | {county:'OC', classification:string, lotSqft:number|null,
  *   hasDwelling:boolean, dataConfidence:'low', bedrooms:number|null,
- *   yearBuilt:string|null, parcelAddress:string|null}>}
+ *   yearBuilt:string|null, parcelAddress:string|null}>}  null = no parcel found.
+ *   Rejects with ParcelLookupError when the OCPW service fails.
  */
 export async function lookupOCParcel(lon, lat, opts = {}) {
   const { timeoutMs = 6000, houseNo = null } = opts;
