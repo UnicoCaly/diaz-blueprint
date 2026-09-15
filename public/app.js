@@ -5,7 +5,11 @@
    page honestly routes to the phone instead of faking a captured lead.
    Qualification is never a gate: goal chips sit by the hero form, the owner
    question fills the loading wait, timeline is asked on the result card. All
-   answers are optional and ride along with the lead payload. */
+   answers are optional and ride along with the lead payload.
+   No dead ends — a missed address gets an inline fix-it prompt that still ends
+   at the phone number; results are never gated. /api/check sends a `reason`;
+   geocode_miss / geocode_error show the prompt at the form that was used, every
+   other reason renders the result card. */
 
 (function () {
   const resultsSection = document.getElementById('results');
@@ -36,12 +40,34 @@
     legacy: 'You said it’s for the next generation. Drawn right and permitted, one property can carry two generations — worth doing on paper, the legal way.',
   };
 
-  // Verdict-tailored lead-ask line, directly above the form.
-  const VERDICT_ASKS = {
-    yes: 'Your lot looks likely. The next step is a human read of the details — free, on the phone, before you spend anything.',
-    conditions: 'Conditions are where 35 years earns its keep. Ask us what your version of workable looks like — the call is free either way.',
-    look: 'The records couldn’t give you a straight answer. A person can — free. And if the answer is no, you’ll have it before you’ve spent a dollar.',
+  /* ---------- UI strings (centralized for a later, reviewed Spanish set) ----------
+     Keyed by id, English values. Every user-facing string added or touched in the
+     2026-09 bad-address pass lives here; read them through t() / tHtml() so an
+     'es' set can be added beside this one without touching the render code.
+     {phone} becomes the tel: link (tHtml only). DBP voice: no exclamation marks,
+     feasibility is always "likely", every path ends at the phone number. */
+  const PHONE = { display: '323.566.8096', tel: '+13235668096' };
+  const STRINGS = {
+    // Verdict-tailored lead-ask line, directly above the call-back form.
+    ask_yes: 'Your lot looks likely. The next step is a human read of the details — free, on the phone, before you spend anything.',
+    ask_conditions: 'Conditions are where 35 years earns its keep. Ask us what your version of workable looks like — the call is free either way.',
+    ask_look: 'An automated check can only go so far with this lot. A person can read it — free. And if the answer is no, you’ll have it before you’ve spent a dollar.',
+    ask_outside_coverage: 'The tool only reads Los Angeles and Orange County records. A person can still help. Call us: {phone}.',
+    // Inline prompts at the address form (no result card).
+    fix_geocode_miss: 'We couldn’t find that address. Add the city, like 8650 California Ave, South Gate, and try again. Or call us and we’ll look it up with you: {phone}.',
+    fix_geocode_error: 'Our address lookup isn’t answering right now. Try again in a minute, or call us: {phone}.',
+    // Top of every result card.
+    recheck_link: 'Check a different address',
   };
+  // END STRINGS
+
+  function t(id) {
+    return Object.prototype.hasOwnProperty.call(STRINGS, id) ? STRINGS[id] : '';
+  }
+  // Escaped string with {phone} swapped for the tel: link.
+  function tHtml(id) {
+    return esc(t(id)).replace(/\{phone\}/g, '<a href="tel:' + PHONE.tel + '"><strong>' + PHONE.display + '</strong></a>');
+  }
 
   // Owner-status additions to the lead microcopy.
   const OWNER_NOTES = {
@@ -195,6 +221,9 @@
     let html = '<div class="dbp-result">';
 
     html +=
+      '<p class="lc-recheck"><a class="lc-recheck__link" href="#address-input">' + esc(t('recheck_link')) + '</a></p>';
+
+    html +=
       '<div class="dbp-verdict ' + v.cls + '">' +
       '<div class="dbp-verdict__label">' + v.label + '</div>' +
       '<h2 class="dbp-verdict__title" tabindex="-1">' + esc(v.title) + '</h2>' +
@@ -246,14 +275,17 @@
 
     // ----- Your next step: API line + goal line + verdict-tailored ask -----
     const goalLine = GOAL_LINES[qual.goal] || '';
-    const verdictAsk = VERDICT_ASKS[data.verdict] || VERDICT_ASKS.look;
+    const askId = data.verdict === 'yes' ? 'ask_yes'
+      : data.verdict === 'conditions' ? 'ask_conditions'
+      : data.reason === 'outside_coverage' ? 'ask_outside_coverage'
+      : 'ask_look';
     const ownerNote = OWNER_NOTES[qual.owner] || '';
 
     html +=
       '<div class="lc-result-next"><h3>Your next step</h3>' +
       '<p>' + esc(data.nextStep || 'Call us and we’ll walk you through it — no pressure either way.') + '</p>' +
       (goalLine ? '<p class="lc-goal-line">' + esc(goalLine) + '</p>' : '') +
-      '<p class="lc-verdict-ask">' + esc(verdictAsk) + '</p>' +
+      '<p class="lc-verdict-ask">' + tHtml(askId) + '</p>' +
 
       '<div class="lc-timeline" role="group" aria-label="When would you want to start?">' +
       '<span class="lc-timeline__label">When would you want to start?</span>' +
@@ -307,6 +339,18 @@
   }
 
   function wireResultCard(data) {
+    // "Check a different address": back to the hero form, prefilled, focused.
+    const recheck = cardEl.querySelector('.lc-recheck__link');
+    if (recheck) {
+      recheck.addEventListener('click', function (e) {
+        const heroInput = document.getElementById('address-input');
+        if (!heroInput) return; // no hero form: let the plain link do its job
+        e.preventDefault();
+        if (data.inputAddress) heroInput.value = data.inputAddress;
+        focusFormInput(heroInput.form || heroInput, heroInput, true);
+      });
+    }
+
     // Timeline chips
     const explNote = document.getElementById('exploring-note');
     cardEl.querySelectorAll('[data-timeline]').forEach((btn) => {
@@ -353,6 +397,17 @@
     const leadForm = document.getElementById('lead-form');
     const leadFail = document.getElementById('lead-fail');
     if (leadForm) {
+      // lead_form_start (non-key event): first focus or input, once per rendered card.
+      // Only the verdict rides along, never the name, phone or address.
+      let leadStarted = false;
+      const onLeadStart = function () {
+        if (leadStarted) return;
+        leadStarted = true;
+        track('lead_form_start', { verdict: data.verdict || 'look' });
+      };
+      leadForm.addEventListener('focusin', onLeadStart);
+      leadForm.addEventListener('input', onLeadStart);
+
       leadForm.addEventListener('submit', function (e) {
         e.preventDefault();
         const btn = leadForm.querySelector('button');
@@ -388,22 +443,71 @@
     }
   }
 
-  function renderError(message, address) {
-    render({
-      verdict: 'look',
-      inputAddress: address || '',
-      headline: message ||
-        'We couldn’t read this lot automatically — that happens with unusual records, new addresses, or anything outside Los Angeles and Orange Counties. It doesn’t mean you can’t build.',
-      notes: [
-        'An automated check is only the first look. A human look is free too — that’s been the first step here since 1991.',
-      ],
-      nextStep: 'Call us with your address and Margarita’s team will read the lot the way we’ve done it for 35 years — person to person.',
+  /* ---------- Inline fix-it prompt at the address form ----------
+     For geocode_miss / geocode_error (and a failed /api/check request): no result
+     card. The message goes right after the input of the form that was used, is
+     announced (role="alert") and linked to the input (aria-describedby), and is
+     cleared on the next submit. It always ends at the phone number. */
+  function heroForm() {
+    return document.getElementById('lotcheck-form');
+  }
+
+  function formInput(form) {
+    return form && (form.querySelector('input[name="address"]') || form.querySelector('input'));
+  }
+
+  function focusFormInput(form, input, select) {
+    form.scrollIntoView({ behavior: SCROLL, block: 'center' });
+    input.focus({ preventScroll: true });
+    if (select && input.value) {
+      try { input.select(); } catch (e) {}
+    }
+  }
+
+  function clearFixPrompts() {
+    document.querySelectorAll('.lc-form-msg').forEach((msg) => {
+      const input = document.querySelector('[aria-describedby~="' + msg.id + '"]');
+      if (input) {
+        const base = input.getAttribute('data-describedby-base') || '';
+        if (base) input.setAttribute('aria-describedby', base);
+        else input.removeAttribute('aria-describedby');
+        input.removeAttribute('data-describedby-base');
+        input.removeAttribute('aria-invalid');
+      }
+      msg.remove();
     });
   }
 
-  function runCheck(address) {
+  function showFixPrompt(form, stringId) {
+    clearFixPrompts();
+    form = form || heroForm();
+    const input = formInput(form);
+    if (!form || !input) return;
+
+    const msg = document.createElement('p');
+    msg.className = 'lc-form-msg';
+    msg.id = (input.id || 'address-input') + '-msg';
+    msg.setAttribute('role', 'alert');
+    msg.innerHTML = tHtml(stringId);
+
+    // Right after the input (its .lc-labeled wrapper is the form's flex item).
+    const anchor = input.closest('.lc-labeled') || input;
+    anchor.insertAdjacentElement('afterend', msg);
+
+    const base = input.getAttribute('aria-describedby') || '';
+    input.setAttribute('data-describedby-base', base);
+    input.setAttribute('aria-describedby', (msg.id + ' ' + base).trim());
+    if (stringId === 'fix_geocode_miss') input.setAttribute('aria-invalid', 'true');
+
+    resultsSection.hidden = true;
+    if (srStatus) srStatus.textContent = '';
+    focusFormInput(form, input, false);
+  }
+
+  function runCheck(address, form) {
     if (checking) return;
     checking = true;
+    clearFixPrompts();
     startLoading();
     track('lot_check_run');
 
@@ -421,13 +525,19 @@
       })
       .then((data) => {
         stopLoading();
+        const reason = data.reason || 'unknown';
+        track('lot_check_result', { verdict: data.verdict || 'look', reason: reason });
+        if (reason === 'geocode_miss') return showFixPrompt(form, 'fix_geocode_miss');
+        if (reason === 'geocode_error') return showFixPrompt(form, 'fix_geocode_error');
         data.inputAddress = address;
         render(data);
-        track('lot_check_result', { verdict: data.verdict || 'look' });
       })
-      .catch((err) => {
+      .catch(() => {
+        // /api/check itself failed (network, 5xx, bad body): an outage, not the
+        // visitor's address. Same inline pattern, same phone number.
         stopLoading();
-        renderError(err && err.message ? err.message : '', address);
+        track('lot_check_error');
+        showFixPrompt(form, 'fix_geocode_error');
       })
       .finally(() => {
         checking = false;
@@ -435,17 +545,29 @@
   }
 
   function wireForm(form) {
+    if (!form) return;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      const input = form.querySelector('input');
+      const input = formInput(form);
       const address = input.value.trim();
       if (!address) return;
-      runCheck(address);
+      runCheck(address, form);
     });
   }
 
   wireForm(document.getElementById('lotcheck-form'));
   document.querySelectorAll('.lotcheck-form-bottom').forEach(wireForm);
+
+  /* ---------- Analytics: FAQ / explainer opens (non-key event) ----------
+     'toggle' on <details> doesn't bubble, so listen in the capture phase. Sends
+     the summary text only (60 characters max), never anything the visitor typed. */
+  document.addEventListener('toggle', function (e) {
+    const el = e.target;
+    if (!el || !el.matches || !el.matches('details') || !el.open) return;
+    const summary = el.querySelector(':scope > summary');
+    const question = summary ? summary.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    track('faq_open', { question: question });
+  }, true);
 
   /* ---------- Analytics: click-to-call on any tel: link (incl. the result card) ---------- */
   document.addEventListener('click', function (e) {

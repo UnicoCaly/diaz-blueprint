@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, ADU_RULES } from '../shared/rules.js';
+import { evaluate, lookResult, ADU_RULES, ENGINE_REASONS } from '../shared/rules.js';
 
 const VALID_VERDICTS = new Set(['yes', 'conditions', 'look']);
 
@@ -131,4 +131,43 @@ test('attached-ADU note matches Gov. Code §66314(d)(4) + §66321(b)(3)', () => 
   assert.doesNotMatch(a.note, /850|1,000/, '850/1,000 is the flat-cap floor, not the attached floor');
   assert.equal(ADU_RULES.attached.guaranteedMinSqft, 800);
   assert.equal(ADU_RULES.attached.cityCapPctOfPrimary, 50);
+});
+
+test('every evaluate() output carries a valid reason', () => {
+  const VALID_REASONS = new Set(ENGINE_REASONS);
+  const cases = [
+    [{ county: 'LA', classification: 'single_family', lotSqft: 5200, hasDwelling: true, dataConfidence: 'high' }, 'evaluated'],
+    [{ county: 'LA', classification: 'single_family', lotSqft: 1800, hasDwelling: true, dataConfidence: 'high' }, 'evaluated'],
+    [{ county: 'OC', classification: 'single_family', lotSqft: 6000, hasDwelling: true, dataConfidence: 'low' }, 'evaluated'],
+    [{ county: 'LA', classification: 'residential_other', lotSqft: 6000, hasDwelling: true, dataConfidence: 'high' }, 'evaluated'],
+    [{ county: 'LA', classification: 'multi_family', lotSqft: 9000, hasDwelling: true, dataConfidence: 'high' }, 'evaluated'],
+    [{ county: 'LA', classification: 'commercial', lotSqft: 9000, dataConfidence: 'high' }, 'non_residential'],
+    [{ county: 'LA', classification: 'other', dataConfidence: 'high' }, 'non_residential'],
+    [{ county: 'LA', classification: 'vacant', dataConfidence: 'high' }, 'no_dwelling'],
+    [{ county: 'LA', classification: 'single_family', hasDwelling: false, dataConfidence: 'high' }, 'no_dwelling'],
+    [{ county: 'LA', classification: 'unknown', dataConfidence: 'high' }, 'unclassified'],
+  ];
+  for (const [facts, want] of cases) {
+    const r = evaluate(facts);
+    assert.ok(VALID_REASONS.has(r.reason), `reason present for ${facts.classification}`);
+    assert.equal(r.reason, want, `reason for ${JSON.stringify(facts)}`);
+  }
+  for (const bad of [null, undefined, {}, { classification: 'nonsense' }]) {
+    assert.equal(evaluate(bad).reason, 'unclassified', `garbage ${JSON.stringify(bad)} -> unclassified`);
+  }
+});
+
+test('lookResult: reason defaults to unclassified and passes through', () => {
+  assert.equal(lookResult('h').reason, 'unclassified');
+  assert.equal(lookResult('h', [], 'outside_coverage').reason, 'outside_coverage');
+  assert.equal(lookResult('h', [], 'outside_coverage').verdict, 'look');
+});
+
+test('Needs a Closer Look next step no longer asks for the address the visitor just typed', () => {
+  const r = evaluate({ county: 'LA', classification: 'commercial', dataConfidence: 'high' });
+  assert.equal(
+    r.nextStep,
+    'Margarita’s team can read this lot by hand, the way we have since 1991. Leave your number and we’ll call you back, in English or Spanish. No pressure either way.'
+  );
+  assert.doesNotMatch(r.nextStep, /tell us your address/i);
 });

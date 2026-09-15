@@ -10,10 +10,12 @@
  *   - The verdict is always "likely". Never a definitive yes/no — an automated
  *     check can't see easements, fire zones, overlays, HOA rules, or the counter.
  *   - Anything unusual (commercial, vacant, unknown) falls through to "look"
- *     (Needs a Closer Look) + a human/phone path. Never an error, never a denial.
+ *     (Needs a Closer Look) + a human/phone path. Never a denial.
+ *   - No dead ends — a missed address gets an inline fix-it prompt that still
+ *     ends at the phone number; results are never gated.
  *   - No promised approvals, no guarantees, no invented numbers.
  *
- * evaluate(facts) -> { verdict, headline, types, costs, notes, nextStep }
+ * evaluate(facts) -> { verdict, reason, headline, types, costs, notes, nextStep }
  *   in the exact shape public/app.js renders. `facts` is produced by check.js
  *   from county parcel data.
  */
@@ -92,8 +94,16 @@ const ADU_COSTS = {
   detached: { name: 'Detached ADU', range: '$200K–$400K+', note: 'varies most with size and finishes' },
 };
 
-function result(verdict, { headline, types = [], costs = [], notes = [], nextStep }) {
-  return { verdict, headline, types, costs, notes: [...notes, SHARED_DISCLAIMER], nextStep };
+/**
+ * Why a card came out the way it did — for analytics and for the front end, which
+ * treats some outcomes differently (see check.js for the lookup-side reasons).
+ * Engine reasons: 'evaluated' (a real verdict from parcel facts), 'non_residential',
+ * 'no_dwelling', 'unclassified'.
+ */
+export const ENGINE_REASONS = Object.freeze(['evaluated', 'non_residential', 'no_dwelling', 'unclassified']);
+
+function result(verdict, { headline, types = [], costs = [], notes = [], nextStep, reason = 'evaluated' }) {
+  return { verdict, reason, headline, types, costs, notes: [...notes, SHARED_DISCLAIMER], nextStep };
 }
 
 const NEXT_STEP = {
@@ -102,7 +112,7 @@ const NEXT_STEP = {
   conditions:
     'Your next step is a quick look at the specifics for your lot and city, then a permit-ready plan set. Leave your name and number and Margarita’s team will call you back, in English or Spanish.',
   look:
-    'Tell us your address and Margarita’s team will read the lot by hand — the way we have since 1991. Leave your number and we’ll call you back, in English or Spanish. No pressure either way.',
+    'Margarita’s team can read this lot by hand, the way we have since 1991. Leave your number and we’ll call you back, in English or Spanish. No pressure either way.',
 };
 
 /**
@@ -110,8 +120,8 @@ const NEXT_STEP = {
  * so the orchestrator can produce geocode/coverage/parcel-miss cards that share
  * the engine's disclaimer and phone-path copy. (Keeps all copy in one place.)
  */
-export function lookResult(headline, extraNotes = []) {
-  return result('look', { headline, notes: extraNotes, nextStep: NEXT_STEP.look });
+export function lookResult(headline, extraNotes = [], reason = 'unclassified') {
+  return result('look', { headline, notes: extraNotes, nextStep: NEXT_STEP.look, reason });
 }
 
 /**
@@ -133,7 +143,8 @@ export function evaluate(facts) {
   if (cls === 'commercial' || cls === 'other') {
     return lookResult(
       'County records show this parcel as non-residential, so the usual residential ADU rules don’t clearly apply. That doesn’t mean nothing can be done here — it means it’s worth a real look.',
-      ['If this is actually a home and the records are out of date, tell us and we’ll read the lot ourselves.']
+      ['If this is actually a home and the records are out of date, tell us and we’ll read the lot ourselves.'],
+      'non_residential'
     );
   }
 
@@ -141,7 +152,8 @@ export function evaluate(facts) {
   if (cls === 'vacant' || f.hasDwelling === false) {
     return lookResult(
       'This looks like vacant land with no home on record. ADUs are tied to a primary residence — but you can often build a house and an ADU together, and that’s a plan worth drawing properly.',
-      ['If there’s already a home here that the records are missing, let us know and we’ll take a closer look.']
+      ['If there’s already a home here that the records are missing, let us know and we’ll take a closer look.'],
+      'no_dwelling'
     );
   }
 
@@ -160,7 +172,9 @@ export function evaluate(facts) {
   // --- Unknown / unclassifiable residential: hedge to a human look. ---
   if (cls !== 'single_family' && cls !== 'residential_other') {
     return lookResult(
-      'We couldn’t classify this lot cleanly from the county record. That happens with newer parcels and unusual records — and it doesn’t mean you can’t build.'
+      'We couldn’t classify this lot cleanly from the county record. That happens with newer parcels and unusual records — and it doesn’t mean you can’t build.',
+      [],
+      'unclassified'
     );
   }
 
