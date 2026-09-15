@@ -1,0 +1,113 @@
+/**
+ * Layout regressions the 2026-09-15 review caught that 106 passing tests did not.
+ *
+ * Two of them were geometry, which node --test cannot measure: the mobile sticky
+ * header silently grew 68px -> 120px when the language switch was added, and the
+ * scroll-margin that clears it stayed tuned for 68px, so every check parked the
+ * result card 40px behind the header and sliced the "Check a different address"
+ * link in half. The rendered proof lives in the browser pass
+ * (scratchpad/lc-sept/scripts/qa-geometry.mjs, run against wrangler with GA
+ * blocked). What is testable without a browser is the *mechanism* that keeps them
+ * from drifting apart again, and that is what this file pins:
+ *
+ *   1. scroll-margin-top is measured from the real header at runtime, not guessed.
+ *   2. Every programmatic scroll to a header-covered target goes through the
+ *      helper that re-measures first.
+ *   3. The hard-coded per-breakpoint fallbacks (no-JS) still clear their header.
+ *   4. The levers that keep the phone contact row on one line are still in place.
+ *   5. The address-form flex-basis stays scoped to the address forms.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const CSS = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+const APP = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+
+const block = (start, end) => CSS.slice(CSS.indexOf(start), end ? CSS.indexOf(end) : undefined);
+const MOBILE = block('@media (max-width: 760px)', '@media (min-width: 761px)');
+
+test('scroll-margin-top tracks the rendered header instead of a hard-coded guess', () => {
+  assert.match(
+    CSS,
+    /#results, #pro-lane \{ scroll-margin-top: var\(--lc-header-offset, \d+px\); \}/,
+    'the base rule must read the measured custom property, with a static fallback'
+  );
+  assert.match(APP, /--lc-header-offset/, 'app.js sets the offset');
+  assert.match(
+    APP,
+    /getBoundingClientRect\(\)\.height/,
+    'the offset comes from the header element, not a constant'
+  );
+  // Re-measured on load and whenever the viewport changes shape.
+  assert.match(APP, /window\.addEventListener\('resize', syncHeaderOffset\)/);
+  assert.match(APP, /window\.addEventListener\('orientationchange', syncHeaderOffset\)/);
+  // A static header (short landscape phones) needs no offset at all.
+  assert.match(APP, /position/, 'the sync checks whether the header is actually stuck');
+});
+
+test('every programmatic scroll to a header-covered target re-measures first', () => {
+  assert.match(APP, /function scrollToTarget\(el\) \{\s*if \(!el\) return;\s*syncHeaderOffset\(\);/);
+  // resultsSection is the only header-covered scroll target, and it must not be
+  // scrolled to directly any more — that is how the offset went stale.
+  assert.ok(
+    !/resultsSection\.scrollIntoView/.test(APP),
+    'scroll #results through scrollToTarget() so the offset is fresh'
+  );
+  const targets = APP.match(/scrollToTarget\(resultsSection\)/g) || [];
+  assert.equal(targets.length, 2, 'both the loading panel and the result card use it');
+  // The fix-it prompt centers the form instead, but still wants a current offset.
+  assert.match(APP, /syncHeaderOffset\(\);\n    form\.scrollIntoView/);
+});
+
+test('the no-JS scroll-margin fallbacks still clear their own header', () => {
+  // Measured 2026-09-15 with GA blocked (see the measurements table in the build
+  // notes). If a header rule below changes, these numbers have to move with it.
+  const HEADER_PX = { base: 104, mobile: 68 };
+  const read = (css) => {
+    const m = css.match(/#results, #pro-lane \{ scroll-margin-top: (?:var\(--lc-header-offset, )?(\d+)px/);
+    return m ? Number(m[1]) : null;
+  };
+  const base = read(CSS);
+  const mobile = read(MOBILE);
+  assert.ok(base !== null && mobile !== null, 'both breakpoints declare a fallback');
+  assert.ok(base >= HEADER_PX.base, `base fallback ${base}px must clear a ${HEADER_PX.base}px header`);
+  assert.ok(mobile >= HEADER_PX.mobile, `phone fallback ${mobile}px must clear a ${HEADER_PX.mobile}px header`);
+});
+
+test('the phone header keeps the contact row on one line', () => {
+  // Adding "Español" beside the phone pushed brand + contact past the 320px a
+  // 360px phone has to spend, wrapping the sticky header to two rows and costing
+  // 52px of every phone viewport. Two levers bring it back; both must stay.
+  assert.match(MOBILE, /\.dbp-logo--header \{ height: 32px; \}/, 'the phone logo is the smaller one');
+  assert.match(MOBILE, /\.lc-lang-link__long \{ display: none; \}/, 'the long label is off on phones');
+  assert.match(MOBILE, /\.lc-lang-link__short \{ display: inline; \}/, 'the short code is on');
+  // The pro link is decorative on phones and its old right margin is gone.
+  assert.match(MOBILE, /\.lc-pro-link \{ display: none; \}/);
+  assert.ok(
+    !/\.lc-pro-link \{[^}]*margin-right/.test(CSS),
+    'the pro link no longer reserves 14px the contact row cannot spare'
+  );
+});
+
+test('the address-form flex-basis does not restack the handbook form', () => {
+  // `.lc-form .lc-labeled` also matches #handbook-form (class "lc-form
+  // lc-form--center"), where 240px flipped the email field and its button from
+  // stacked to side-by-side at >=768px — an unreviewed change to an English
+  // section this branch never set out to touch.
+  assert.match(CSS, /\.lc-form \.lc-labeled \{ flex: 1 1 280px; \}/, 'the shared default stays 280px');
+  assert.match(
+    CSS,
+    /#lotcheck-form \.lc-labeled,\n\.lotcheck-form-bottom \.lc-labeled \{ flex: 1 1 240px; \}/,
+    'only the two address forms get the narrower basis'
+  );
+});
+
+test('the result card recovery link is a 44px tap target', () => {
+  // .lc-recheck__link is what someone taps after getting the wrong address back.
+  // It measured 31.6px tall while .lc-lang-link and .dbp-phone on the same page
+  // are 44px (WCAG 2.5.5).
+  const rule = CSS.slice(CSS.indexOf('.lc-recheck__link {'));
+  assert.match(rule.slice(0, 260), /min-height: 44px/);
+  assert.match(rule.slice(0, 260), /display: inline-flex/, 'padding alone would move the card top');
+});

@@ -25,6 +25,9 @@ import { geocodeAddress } from '../../shared/geocode.js';
 import { lookupLAParcel, lookupOCParcel } from '../../shared/parcels.js';
 import { evaluate, lookResult, normalizeLang } from '../../shared/rules.js';
 
+// The US Census geocoder's own hard limit on the address string it will accept.
+export const GEOCODE_MAX_CHARS = 100;
+
 export const LOOKUP_REASONS = Object.freeze([
   'geocode_miss',
   'geocode_error',
@@ -137,9 +140,15 @@ export async function checkAddress(address, deps = DEFAULT_DEPS, lang = 'en') {
   const T = lookupCopy(L);
 
   // 1) Geocode. null = no match; a rejection = the lookup itself failed.
+  // The Census geocoder rejects anything over 100 characters outright (HTTP 400,
+  // which reads back as a plain miss), and its advice for a miss is "add the city"
+  // — exactly the wrong thing to tell someone whose address is already too long.
+  // Both inputs carry maxlength="100", so this only catches a pasted or scripted
+  // over-long string: geocode the first 100 characters, which is where the street
+  // and city live, and keep the visitor's full text for the card and the lead.
   let geo;
   try {
-    geo = await deps.geocodeAddress(address);
+    geo = await deps.geocodeAddress(clean(address, GEOCODE_MAX_CHARS));
   } catch {
     return lookCard(address, '', [T.geocode_error], 'geocode_error', L);
   }

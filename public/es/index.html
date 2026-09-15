@@ -24,7 +24,7 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0072CE" />
   <meta property="og:title" content="Lot Check — las casitas que fallan, casi siempre fallan en el lote" />
-  <meta property="og:description" content="Revisión gratis de su terreno para una ADU en Los Angeles y Orange County. Escriba su dirección y reciba una respuesta honesta, casi siempre en segundos. Diaz Blueprint — 35 años, la referencia principal de la Ciudad de South Gate para planos de ADU." />
+  <meta property="og:description" content="Revisión gratis de su terreno para una ADU en Los Angeles y Orange County. Escriba su dirección y reciba una respuesta honesta, casi siempre en segundos. Diaz Blueprint — 35 años dibujando planos de ADU." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://lotcheck.diazblueprint.com/es/" />
   <meta property="og:site_name" content="Diaz Blueprint &amp; Drafting Services" />
@@ -66,10 +66,11 @@
       </div>
       <div class="dbp-header__contact">
         <a class="lc-pro-link" href="#pro-lane">Contratistas e inversionistas</a>
-        <!-- Vuelta al inglés. Se queda visible en el teléfono. -->
-        <a class="lc-lang-link" href="/" lang="en" hreflang="en">English</a>
+        <!-- Vuelta al inglés. Se queda visible en el teléfono; abajo de 760px se
+             acorta a "EN" para que la fila no se parta en dos. "Hablamos Español"
+             sobra en una página que ya está en español. -->
+        <a class="lc-lang-link" href="/" lang="en" hreflang="en"><span class="lc-lang-link__long">English</span><span class="lc-lang-link__short">EN</span></a>
         <a class="dbp-phone" href="tel:+13235668096">323.566.8096</a>
-        <span class="dbp-header__espanol">Hablamos Español</span>
       </div>
     </div>
   </header>
@@ -98,7 +99,8 @@
                 type="text"
                 inputmode="text"
                 autocomplete="street-address"
-                placeholder="ej. 4321 Tweedy Blvd, South Gate"
+                placeholder="4321 Tweedy Blvd, South Gate"
+                maxlength="100"
                 required
                 aria-describedby="form-microcopy"
               />
@@ -113,11 +115,11 @@
                calificación (5.0) tienen que coincidir con el perfil de Google y con
                la sección de confianza más abajo, igual que en la página en inglés. -->
           <p class="lc-hero-trust"><span class="lc-nowrap">Oficina de dibujo familiar desde 1991</span> · <span class="lc-nowrap">5.0 estrellas en Google, 8 reseñas</span></p>
-          <p class="dbp-hero__espanol">Si su lote no funciona, se lo decimos. La respuesta es gratis, en español o en inglés.</p>
-          <p class="dbp-hero__lede">Antes de los planos, antes de los permisos, antes de gastar un dólar, hay tres cosas que deciden si cabe una ADU (una casita): las separaciones a las colindancias, el espacio y los registros del condado. Escriba su dirección de Los Angeles o de Orange County y revise las tres, gratis. Si su lote no sirve, también se lo decimos.</p>
+          <p class="dbp-hero__espanol">Si su lote no sirve, se lo decimos. La respuesta es gratis, en español o en inglés.</p>
+          <p class="dbp-hero__lede">Antes de los planos, antes de los permisos, antes de gastar un dólar, hay tres cosas que deciden si cabe una ADU (una casita): las separaciones a las colindancias — los "setbacks" —, el espacio y los registros del condado. Escriba su dirección de Los Angeles o de Orange County y revise las tres, gratis. Si su terreno no sirve, también se lo decimos.</p>
 
           <div class="lc-goalrow" role="group" aria-label="¿Para quién sería la casita?">
-            <p class="lc-goalrow__label">¿Para quién sería la casita? <span class="lc-goalrow__hint">Opcional — un toque. Apunta su resultado al siguiente paso correcto.</span></p>
+            <p class="lc-goalrow__label">¿Para quién sería la casita? <span class="lc-goalrow__hint">Opcional — un toque. Nos ayuda a darle el siguiente paso correcto.</span></p>
             <div class="lc-goalrow__chips">
               <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="family" data-plan-label="CASITA DE MAMÁ">Para mi mamá — los abuelos</button>
               <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="kids" data-plan-label="CASITA DE LOS HIJOS">Para mis hijos ya grandes</button>
@@ -184,15 +186,15 @@
 
       <!-- El trato, en claro (DS: Card--warm) -->
       <div class="dbp-card dbp-card--warm lc-includes">
-        <h2 class="lc-includes__title">El trato, en claro</h2>
+        <h2 class="lc-includes__title">El trato, sin rodeos</h2>
         <div class="lc-deal">
           <ul class="dbp-bullets">
-            <li><strong>Usted recibe:</strong> si es probable que se pueda construir una ADU — el nombre legal de una casita — en su lote: separada, pegada a la casa, conversión del garaje, o JADU (una unidad junior dentro de su casa)</li>
-            <li><strong>Usted recibe:</strong> los límites de tamaño que pone la ley del estado para cada tipo, en palabras claras, un costo aproximado para ese tipo de obra, y su siguiente paso exacto</li>
+            <li><strong>Lo que sí recibe:</strong> si es probable que se pueda construir una ADU — el nombre legal de una casita — en su lote: separada, pegada a la casa, conversión del garaje, o JADU (una unidad junior dentro de su casa)</li>
+            <li><strong>Lo que sí recibe:</strong> los límites de tamaño que pone la ley del estado para cada tipo, en palabras claras, un costo aproximado para ese tipo de obra, y su siguiente paso exacto</li>
           </ul>
           <ul class="dbp-bullets">
-            <li><strong>Usted no recibe:</strong> una promesa. Su ciudad tiene la última palabra cuando revisa los planos, y quien le diga otra cosa le está vendiendo algo</li>
-            <li><strong>Usted no recibe:</strong> presión. Si la respuesta es no, se la decimos claro — y no le cuesta nada</li>
+            <li><strong>Lo que no recibe:</strong> una promesa. Su ciudad tiene la última palabra cuando revisa los planos, y quien le diga otra cosa le está vendiendo algo</li>
+            <li><strong>Lo que no recibe:</strong> presión. Si la respuesta es no, se la decimos claro — y no le cuesta nada</li>
           </ul>
         </div>
         <p class="dbp-proof">35 años de experiencia · La referencia principal de la Ciudad de South Gate para planos de ADU · Sin publicidad en más de 15 años — cada cliente llegó recomendado</p>
@@ -208,7 +210,7 @@
         <p class="lc-loading__text">Leyendo su terreno&hellip;</p>
         <p class="lc-loading__sub" id="loading-step">Buscando su lote</p>
         <div id="loading-q" class="lc-loading-q" hidden>
-          <p class="lc-loading-q__label" id="loading-q-label">Mientras lee su terreno — la propiedad es&hellip;</p>
+          <p class="lc-loading-q__label" id="loading-q-label">Mientras leemos su terreno — la propiedad es&hellip;</p>
           <div class="lc-goalrow__chips lc-goalrow__chips--center" role="group" aria-labelledby="loading-q-label">
             <button type="button" class="lc-chipbtn" aria-pressed="false" data-owner="own">Esta casa es mía</button>
             <button type="button" class="lc-chipbtn" aria-pressed="false" data-owner="helping">Estoy ayudando a un familiar</button>
@@ -225,7 +227,7 @@
   <section class="dbp-section dbp-section--warm">
     <div class="dbp-section__inner">
       <h2>Tres cosas terminan los planes de casita antes de tiempo</h2>
-      <p class="dbp-section__lede">Una casa en el patio es una decisión de seis cifras. Por 35 años hemos visto proyectos pararse en los mismos tres lugares, casi siempre cuando ya se gastó dinero. Revíselos en este orden.</p>
+      <p class="dbp-section__lede">Una casa en el patio es una decisión de seis cifras. En 35 años hemos visto proyectos pararse en los mismos tres lugares, casi siempre cuando ya se gastó dinero. Revíselos en este orden.</p>
       <div class="dbp-grid">
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">1 · Las separaciones</h3>
@@ -241,7 +243,7 @@
         </div>
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">3 · Los registros</h3>
-          <div class="dbp-feature__body">Lo que el condado tiene en papel — el tamaño del lote, el uso del suelo, cómo está registrado el lote — no siempre coincide con lo que usted ve desde la banqueta. Un registro raro no siempre quiere decir que no. Pero paran más proyectos que la opinión de cualquier vecino, porque nadie los revisa hasta que los revisa la ciudad.
+          <div class="dbp-feature__body">Lo que el condado tiene en papel — el tamaño del lote, el uso del suelo, cómo está registrado el lote — no siempre coincide con lo que usted ve desde la banqueta. Los registros raros no siempre quieren decir que no. Pero paran más proyectos que la opinión de cualquier vecino, porque nadie los revisa hasta que los revisa la ciudad.
             <details class="lc-more"><summary>Vale la pena saber</summary><p>Una vez que su ciudad acepta una solicitud completa de ADU, la ley del estado le pone un reloj de 60 días a la revisión.</p></details>
           </div>
         </div>
@@ -253,11 +255,11 @@
   <section class="dbp-section">
     <div class="dbp-section__inner">
       <h2>Las razones casi no cambian</h2>
-      <p class="dbp-section__lede">Margarita ha dibujado planos para las mismas calles desde 1991, y la historia que entra por la puerta casi no cambia. Mamá se está haciendo mayor, y el manejo al otro lado de la ciudad se hace más largo cada vez. Un hijo ya grande no alcanza a pagar el barrio donde creció. La casa que crió a todos le falta una recámara. Para muchas familias, la respuesta estaba en el patio desde el principio.</p>
+      <p class="dbp-section__lede">Margarita ha dibujado planos para las mismas calles desde 1991, y la historia que entra por la puerta casi no cambia. Mamá se está haciendo mayor, y el manejo al otro lado de la ciudad se hace más largo cada vez. A un hijo ya grande no le alcanza para vivir en el barrio donde creció. A la casa que crió a todos le falta una recámara. Para muchas familias, la respuesta estaba en el patio desde el principio.</p>
       <div class="dbp-grid lc-grid-4">
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">Un lugar para mamá.</h3>
-          <div class="dbp-feature__body">La suegra, los abuelos — una casa chica de ellos, a unos pasos de su cocina. Lo bastante cerca para la comida del domingo, lo bastante aparte para la paz de todos.</div>
+          <div class="dbp-feature__body">La suegra, los abuelos — una casita para ellos solos, a unos pasos de su cocina. Lo bastante cerca para la comida del domingo, lo bastante aparte para la paz de todos.</div>
         </div>
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">Hijos que se pueden quedar cerca.</h3>
@@ -265,11 +267,11 @@
         </div>
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">Renta que ayuda con la hipoteca.</h3>
-          <div class="dbp-feature__body">Una casita con permiso puede traer renta pareja — ayuda con el pago ahora, un colchón después. Hay familias que la rentan primero y la guardan lista para el día que mamá la necesite.</div>
+          <div class="dbp-feature__body">Una casita con permiso puede traer una renta constante — ayuda con el pago ahora, un colchón después. Hay familias que la rentan primero y la guardan lista para el día que mamá la necesite.</div>
         </div>
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">Algo que dejarles.</h3>
-          <div class="dbp-feature__body">Una casita con permiso les deja opciones a sus hijos — casa para la familia, o entrada pareja de dinero — y papeles limpios en vez de un dolor de cabeza.</div>
+          <div class="dbp-feature__body">Una casita con permiso les deja opciones a sus hijos — casa para la familia, o una entrada de dinero constante — y papeles limpios en vez de un dolor de cabeza.</div>
         </div>
       </div>
     </div>
@@ -286,7 +288,7 @@
       </p>
       <ol class="dbp-steps">
         <li><strong>Escriba su dirección.</strong> Eso es todo lo que necesita: sin correo, sin cuenta, sin llamadas que usted no pidió.</li>
-        <li><strong>Lee su lote contra las reglas de ADU de California</strong> — separaciones, espacio y los registros del condado — y contesta en palabras claras, casi siempre en segundos.</li>
+        <li><strong>La revisión compara su lote con las reglas de ADU de California</strong> — separaciones, espacio y los registros del condado — y contesta en palabras claras, casi siempre en segundos.</li>
         <li><strong>Usted decide qué sigue.</strong> Es su casa. Sin compromiso.</li>
       </ol>
 
@@ -294,7 +296,7 @@
       <div class="lc-types">
         <details class="lc-type">
           <summary><svg viewBox="0 0 48 36" aria-hidden="true"><rect x="4" y="4" width="22" height="28" fill="none" stroke="#1A1A2E" stroke-width="1.5"/><rect x="32" y="8" width="12" height="12" fill="rgba(0,114,206,.1)" stroke="#0072CE" stroke-width="1.5"/></svg>Separada</summary>
-          <p>Sus propias cuatro paredes en el patio. Es la que más lugar pide — 4 pies de separación a los lados y atrás.</p>
+          <p>Cuatro paredes propias, en el patio. Es la que más espacio pide — 4 pies de separación a los lados y atrás.</p>
         </details>
         <details class="lc-type">
           <summary><svg viewBox="0 0 48 36" aria-hidden="true"><rect x="6" y="6" width="24" height="24" fill="none" stroke="#1A1A2E" stroke-width="1.5"/><rect x="30" y="12" width="12" height="18" fill="rgba(0,114,206,.1)" stroke="#0072CE" stroke-width="1.5"/></svg>Pegada a la casa</summary>
@@ -317,15 +319,15 @@
   <section class="dbp-section">
     <div class="dbp-section__inner">
       <h2>Lo que le decimos cuando la respuesta es no</h2>
-      <p class="dbp-section__lede">El Lot Check da uno de tres resultados. Ninguno es una promesa — y uno de ellos somos nosotros pidiéndole que vaya más despacio. Esto es lo que quiere decir cada uno, en claro.</p>
+      <p class="dbp-section__lede">El Lot Check da uno de tres resultados. Ninguno es una promesa — y uno de ellos somos nosotros pidiéndole que vaya más despacio. Esto es lo que quiere decir cada uno, sin rodeos.</p>
       <div class="dbp-grid">
         <div class="dbp-outcome dbp-outcome--yes">
           <h3 class="dbp-outcome__title">"Probablemente se puede construir."</h3>
-          <div class="dbp-outcome__body">Su lote se ve trabajable bajo las reglas de ADU del estado. "Probablemente" se queda en la frase porque su ciudad tiene la última palabra cuando revisa los planos. El siguiente paso es un juego de planos listo para permiso — y usted va a saber el precio antes de comprometerse a nada.</div>
+          <div class="dbp-outcome__body">Su lote parece servir bajo las reglas de ADU del estado. "Probablemente" se queda en la frase porque su ciudad tiene la última palabra cuando revisa los planos. El siguiente paso es un juego de planos listo para permiso — y usted va a saber el precio antes de comprometerse a nada.</div>
         </div>
         <div class="dbp-outcome dbp-outcome--conditions">
           <h3 class="dbp-outcome__title">"Probablemente se puede — con condiciones."</h3>
-          <div class="dbp-outcome__body">Su lote sirve, pero no de la forma que usted se lo imaginó. Una conversión del garaje en vez de una unidad separada. Un estudio en vez de dos recámaras. Los lotes de los que otros dibujantes se retiran casi siempre nos los mandan a nosotros: este resultado es nuestra cancha, y nos quedamos con él ronda por ronda de correcciones.</div>
+          <div class="dbp-outcome__body">Su lote sirve, pero no de la forma que usted se lo imaginó. Una conversión del garaje en vez de una unidad separada. Un estudio en vez de dos recámaras. Los lotes de los que otros dibujantes se retiran casi siempre nos los mandan a nosotros: este resultado es nuestra cancha, y lo acompañamos ronda tras ronda de correcciones.</div>
         </div>
         <div class="dbp-outcome dbp-outcome--look">
           <h3 class="dbp-outcome__title">"Necesita una revisión más de cerca."</h3>
@@ -362,16 +364,16 @@
     <div class="dbp-section__inner">
       <h2>La recomendación de su vecino</h2>
       <p class="dbp-section__lede">
-        Diaz Blueprint &amp; Drafting Services la fundaron en 1991 Margarita Diaz, nuestra diseñadora principal,
-        y Carlos A. Diaz Sr. La misma familia, el mismo teléfono.
+        Margarita Diaz, nuestra diseñadora principal, y Carlos A. Diaz Sr. fundaron Diaz Blueprint &amp; Drafting
+        Services en 1991. La misma familia, el mismo teléfono.
       </p>
       <ul class="dbp-bullets">
         <li><strong>La referencia principal de la Ciudad de South Gate para planos de ADU.</strong> Cuando la gente que revisa planos para ganarse la vida manda a los dueños de casa a algún lado, los manda aquí.</li>
         <li><strong>Sin publicidad en más de 15 años.</strong> Cada cliente llegó recomendado — por un vecino, un primo, un contratista, o el mostrador de la ciudad. Un negocio de recomendación solo sobrevive si a la gente le dijeron la verdad.</li>
-        <li><strong>5.0 estrellas en Google, 8 reseñas.</strong> "Profesional, a tiempo y honesto… 5+ proyectos." "Seriedad y honradez profesional." Dos reseñas distintas, una palabra en común. <a href="https://www.google.com/maps?cid=1583735019411608262">Lea nuestras reseñas de Google</a></li>
+        <li><strong>5.0 estrellas en Google, 8 reseñas.</strong> "Profesional, a tiempo y honesto… 5+ proyectos" <em>(traducida del inglés)</em>. <span lang="es">"Seriedad y honradez profesional."</span> Dos reseñas distintas, la misma palabra de fondo: honradez. <a href="https://www.google.com/maps?cid=1583735019411608262">Lea nuestras reseñas de Google</a></li>
         <li><strong>Hablamos Español.</strong> Las personas que dibujan sus planos, no un folleto traducido.</li>
       </ul>
-      <p>"Lleve su proyecto hasta la meta", dice otra reseña. Ese es el trabajo: planos que pasan, y la verdad en el camino.</p>
+      <p>"Lleve su proyecto hasta la meta", dice otra reseña <em>(traducida del inglés)</em>. Ese es el trabajo: planos que pasan, y la verdad en el camino.</p>
       <p class="lc-trust-espanol">Aquí estamos desde 1991, ayudando a familias como la suya a construir para los suyos. Llámenos: <a href="tel:+13235668096"><strong>323.566.8096</strong></a>.</p>
     </div>
   </section>
@@ -380,15 +382,15 @@
   <section class="dbp-section">
     <div class="dbp-section__inner dbp-section__inner--narrow">
       <h2>Las preguntas que las familias sí hacen</h2>
-      <p class="dbp-section__lede">Las hemos oído en nuestro mostrador por 35 años. Aquí las contestamos igual.</p>
+      <p class="dbp-section__lede">Las hemos oído en nuestro mostrador durante 35 años. Aquí las contestamos igual.</p>
       <div class="lc-faq">
         <details><summary>¿Cuánto cuestan los planos?</summary><p>Los juegos de planos listos para permiso empiezan en $4,800, según su proyecto. Un juego completo de ADU normalmente sale entre $9 y $14 mil — como $12 a $16 por pie cuadrado. Dicho con honestidad: los planos son el número chico. La obra es el número grande. El Lot Check existe para que usted sepa si vale la pena gastar cualquiera de los dos.</p></details>
         <details><summary>¿Cuánto cuesta construir toda la casita?</summary><p>Depende del tamaño, del tipo y de su lote, por eso no imprimimos un solo número aquí. El Lot Check le da un rango aproximado para el tipo que es probable que aguante su lote. Rangos reales, no deseos.</p></details>
-        <details><summary>¿Se va a rentar en lo suficiente para cubrir el pago?</summary><p>No prometemos cifras de renta; nadie honesto puede. Lo que sí podemos decir: una casita con permiso es de las que se pueden rentar legalmente, asegurar, y contar cuando usted venda. Números así de grandes merecen las cuentas de un prestamista, no las de una página.</p></details>
+        <details><summary>¿La renta va a alcanzar para cubrir el pago de la casa?</summary><p>No prometemos cifras de renta; nadie honesto puede. Lo que sí podemos decir: una casita con permiso se puede rentar legalmente, se puede asegurar, y cuenta como valor cuando usted venda. Números así de grandes merecen las cuentas de su banco o su prestamista hipotecario, no las de una página.</p></details>
         <details><summary>¿Necesito un arquitecto?</summary><p>Para la mayoría de las casitas, lo que usted necesita es un juego de planos listo para permiso que su ciudad apruebe. Eso es dibujo de planos, nuestro oficio desde 1991. Margarita es nuestra diseñadora principal, y hay proyectos que sí piden ingeniería adicional. Cuando el suyo la pida, se lo decimos claro.</p></details>
         <details><summary>¿Cuánto tiempo se lleva todo?</summary><p>No prometemos tiempos; cada ciudad es distinta y no vamos a fingir lo contrario. Lo que sí pone la ley del estado: un reloj de 60 días para la revisión, una vez que su solicitud está completa. Nuestro trabajo es que entre completa.</p></details>
         <details><summary>¿Y si la revisión dice que mi lote necesita una revisión más de cerca?</summary><p>Hay lotes que no se pueden leer automáticamente — registros raros, uso mixto, datos que faltan. Eso no es un no. Llámenos y el equipo de Margarita lo lee en persona, como lo hacemos desde 1991. Y si la respuesta es no, también se lo decimos.</p></details>
-        <details><summary>¿Realmente hablan español en la oficina?</summary><p>Sí. Las personas que dibujan sus planos lo hablan — no es un folleto traducido. Llámenos y verá: <a href="tel:+13235668096">323.566.8096</a>.</p></details>
+        <details><summary>¿Con quién voy a hablar si llamo en español?</summary><p>Con las mismas personas que dibujan sus planos — no es un folleto traducido ni un servicio de traducción. Llámenos y verá: <a href="tel:+13235668096">323.566.8096</a>.</p></details>
       </div>
     </div>
   </section>
@@ -398,19 +400,19 @@
     <div class="dbp-section__inner dbp-section__inner--narrow">
       <h2>¿Todavía no quiere escribir su dirección? Está bien.</h2>
       <p>
-        Hay gente que prefiere leer primero. El <strong>Manual de ADU y JADU para dueños de casa</strong> explica qué revisar,
-        cuánto cuestan las cosas y cómo corre el proceso — escrito en claro, con la misma voz de esta página. Es gratis por
-        un correo, y la descarga se abre aquí mismo. <em>El manual está en inglés por ahora; si prefiere que se lo expliquemos
+        Hay gente que prefiere leer primero. El <strong>Owner-Managed ADU &amp; JADU Handbook</strong> — el manual para dueños
+        que manejan su propio proyecto — explica qué revisar, cuánto cuestan las cosas y cómo corre el proceso, escrito en
+        palabras sencillas, con la misma voz de esta página. Es gratis por un correo, y la descarga se abre aquí mismo. <em>El manual está en inglés por ahora; si prefiere que se lo expliquemos
         en español, llámenos y con gusto lo hacemos.</em>
       </p>
       <form id="handbook-form" class="lc-form lc-form--center">
         <div class="lc-labeled">
           <label for="handbook-email">Su correo</label>
-          <input id="handbook-email" class="dbp-input" type="email" name="email" autocomplete="email" placeholder="ej. maria@gmail.com" required />
+          <input id="handbook-email" class="dbp-input" type="email" name="email" autocomplete="email" placeholder="maria@gmail.com" required />
         </div>
         <button type="submit" class="dbp-btn dbp-btn--primary">Mándenme el manual — gratis</button>
       </form>
-      <p class="lc-microcopy lc-microcopy--center" id="handbook-note" aria-live="polite">El manual es toda la transacción. Sin boletines que usted no pidió.</p>
+      <p class="lc-microcopy lc-microcopy--center" id="handbook-note" aria-live="polite">El manual es todo el trato. Sin boletines que usted no pidió.</p>
     </div>
   </section>
 
@@ -418,24 +420,24 @@
   <section class="dbp-section dbp-section--dark" id="pro-lane">
     <div class="dbp-section__inner">
       <p class="lc-kicker">El carril de profesionales — contratistas e inversionistas</p>
-      <h2>Hechos para pasar.</h2>
+      <h2>Planos hechos para pasar la revisión.</h2>
       <p class="dbp-section__lede">
-        Somos una oficina de dibujo de planos; ese es todo el negocio. Por 35 años hemos dibujado planos residenciales por
+        Somos una oficina de dibujo de planos; ese es todo el negocio. Desde hace 35 años dibujamos planos residenciales por
         todo el sureste de Los Angeles, y lo que le ofrecemos a quien construye para vivir es corto: juegos limpios,
         precios derechos y experiencia en revisión de planos por el sureste de LA y más allá.
       </p>
       <div class="dbp-grid">
         <div class="dbp-feature dbp-feature--dark">
           <h3 class="dbp-feature__title">El reloj de 60 días empieza cuando el juego está completo.</h3>
-          <div class="dbp-feature__body">La ley del estado le da 60 días a la ciudad para revisar una solicitud completa de ADU. Los juegos incompletos no reciben revisiones lentas: los regresan, y el reloj vuelve a empezar. Hemos entregado planos por el sureste de Los Angeles desde 1991; sabemos qué pide cada mostrador. Y cuando un juego saca correcciones de todos modos, no se lo regresamos a usted: lo trabajamos, corrección por corrección, hasta que el mostrador firma o dice claramente por qué no puede.</div>
+          <div class="dbp-feature__body">La ley del estado le da 60 días a la ciudad para revisar una solicitud completa de ADU. Los juegos incompletos no reciben revisiones lentas: los regresan, y el reloj vuelve a empezar. Hemos entregado planos por el sureste de Los Angeles desde 1991; sabemos qué pide cada mostrador. Y cuando aun así regresan correcciones, no se las pasamos a usted: las trabajamos, corrección por corrección, hasta que el mostrador firma o dice claramente por qué no puede.</div>
         </div>
         <div class="dbp-feature dbp-feature--dark">
           <h3 class="dbp-feature__title">Precios, publicados.</h3>
-          <div class="dbp-feature__body">Juegos de planos listos para permiso desde $4,800, según el proyecto. Los juegos completos de ADU normalmente salen entre $9 y $14 mil — como $12 a $16 el pie cuadrado. Sin letras chiquitas; dibujar planos es lo único que vendemos. <em>"Profesional, a tiempo y honesto… 5+ proyectos" — de nuestras reseñas de Google. El trabajo repetido es la única publicidad que hemos hecho en 15 años.</em></div>
+          <div class="dbp-feature__body">Juegos de planos listos para permiso desde $4,800, según el proyecto. Los juegos completos de ADU normalmente salen entre $9 y $14 mil — como $12 a $16 el pie cuadrado. Sin letras chiquitas; dibujar planos es lo único que vendemos. <em>"Profesional, a tiempo y honesto… 5+ proyectos" — de nuestras reseñas de Google, traducida del inglés. El trabajo repetido es la única publicidad que hemos hecho en 15 años.</em></div>
         </div>
         <div class="dbp-feature dbp-feature--dark">
           <h3 class="dbp-feature__title">¿Está viendo más de un lote? Revíselos todos.</h3>
-          <div class="dbp-feature__body">El Lot Check es gratis y no le importa cuántas direcciones pruebe. Es una primera mirada, no un análisis de crédito, y va con reservas a propósito. Casi todas las direcciones regresan en segundos, y con eso basta para saber cuáles lotes merecen su tarde. Para los que sí importan, llame y le damos al lote una lectura humana.</div>
+          <div class="dbp-feature__body">El Lot Check es gratis y no le importa cuántas direcciones pruebe. Es una primera mirada, no un análisis de crédito, y por eso siempre decimos "probable". Casi todas las direcciones regresan en segundos, y con eso basta para saber qué lotes merecen su tarde. Para los que sí importan, llame y le damos al lote una lectura humana.</div>
         </div>
       </div>
       <div class="lc-pro-form-wrap">
@@ -452,7 +454,7 @@
               <button type="button" class="lc-chipbtn lc-chipbtn--dark" aria-pressed="false" data-volume="10+">10+</button>
             </div>
           </div>
-          <button type="submit" class="dbp-btn dbp-btn--primary">Que me llamen por mis proyectos</button>
+          <button type="submit" class="dbp-btn dbp-btn--primary">Que me llamen sobre mis proyectos</button>
         </form>
         <p class="lc-microcopy lc-microcopy--dark" id="pro-note" aria-live="polite">O sáltese el formulario: llame al <a href="tel:+13235668096"><strong>323.566.8096</strong></a> y diga que usted construye. Le contesta la misma familia que contesta esta línea desde 1991.</p>
       </div>
@@ -467,7 +469,7 @@
       <form class="lc-form lc-form--center lotcheck-form-bottom" data-mirror="lotcheck-form">
         <div class="lc-labeled">
           <label for="address-input-bottom">Dirección de su propiedad (calle y ciudad)</label>
-          <input id="address-input-bottom" class="dbp-input" type="text" name="address" autocomplete="street-address" placeholder="ej. 4321 Tweedy Blvd, South Gate" required />
+          <input id="address-input-bottom" class="dbp-input" type="text" name="address" autocomplete="street-address" placeholder="4321 Tweedy Blvd, South Gate" maxlength="100" required />
         </div>
         <button type="submit" class="dbp-btn dbp-btn--primary">Revisar mi lote — gratis</button>
       </form>
@@ -537,6 +539,13 @@
         ]
       },
       {
+        "@type": "WebSite",
+        "@id": "https://lotcheck.diazblueprint.com/#website",
+        "url": "https://lotcheck.diazblueprint.com/",
+        "name": "Lot Check by Diaz Blueprint",
+        "inLanguage": "en"
+      },
+      {
         "@type": "WebPage",
         "@id": "https://lotcheck.diazblueprint.com/es/#webpage",
         "url": "https://lotcheck.diazblueprint.com/es/",
@@ -560,11 +569,11 @@
     "mainEntity": [
       { "@type": "Question", "name": "¿Cuánto cuestan los planos?", "acceptedAnswer": { "@type": "Answer", "text": "Los juegos de planos listos para permiso empiezan en $4,800, según su proyecto. Un juego completo de ADU normalmente sale entre $9 y $14 mil — como $12 a $16 por pie cuadrado. Dicho con honestidad: los planos son el número chico. La obra es el número grande. El Lot Check existe para que usted sepa si vale la pena gastar cualquiera de los dos." } },
       { "@type": "Question", "name": "¿Cuánto cuesta construir toda la casita?", "acceptedAnswer": { "@type": "Answer", "text": "Depende del tamaño, del tipo y de su lote, por eso no imprimimos un solo número aquí. El Lot Check le da un rango aproximado para el tipo que es probable que aguante su lote. Rangos reales, no deseos." } },
-      { "@type": "Question", "name": "¿Se va a rentar en lo suficiente para cubrir el pago?", "acceptedAnswer": { "@type": "Answer", "text": "No prometemos cifras de renta; nadie honesto puede. Lo que sí podemos decir: una casita con permiso es de las que se pueden rentar legalmente, asegurar, y contar cuando usted venda. Números así de grandes merecen las cuentas de un prestamista, no las de una página." } },
+      { "@type": "Question", "name": "¿La renta va a alcanzar para cubrir el pago de la casa?", "acceptedAnswer": { "@type": "Answer", "text": "No prometemos cifras de renta; nadie honesto puede. Lo que sí podemos decir: una casita con permiso se puede rentar legalmente, se puede asegurar, y cuenta como valor cuando usted venda. Números así de grandes merecen las cuentas de su banco o su prestamista hipotecario, no las de una página." } },
       { "@type": "Question", "name": "¿Necesito un arquitecto?", "acceptedAnswer": { "@type": "Answer", "text": "Para la mayoría de las casitas, lo que usted necesita es un juego de planos listo para permiso que su ciudad apruebe. Eso es dibujo de planos, nuestro oficio desde 1991. Margarita es nuestra diseñadora principal, y hay proyectos que sí piden ingeniería adicional. Cuando el suyo la pida, se lo decimos claro." } },
       { "@type": "Question", "name": "¿Cuánto tiempo se lleva todo?", "acceptedAnswer": { "@type": "Answer", "text": "No prometemos tiempos; cada ciudad es distinta y no vamos a fingir lo contrario. Lo que sí pone la ley del estado: un reloj de 60 días para la revisión, una vez que su solicitud está completa. Nuestro trabajo es que entre completa." } },
       { "@type": "Question", "name": "¿Y si la revisión dice que mi lote necesita una revisión más de cerca?", "acceptedAnswer": { "@type": "Answer", "text": "Hay lotes que no se pueden leer automáticamente — registros raros, uso mixto, datos que faltan. Eso no es un no. Llámenos y el equipo de Margarita lo lee en persona, como lo hacemos desde 1991. Y si la respuesta es no, también se lo decimos." } },
-      { "@type": "Question", "name": "¿Realmente hablan español en la oficina?", "acceptedAnswer": { "@type": "Answer", "text": "Sí. Las personas que dibujan sus planos lo hablan — no es un folleto traducido. Llámenos y verá: 323.566.8096." } }
+      { "@type": "Question", "name": "¿Con quién voy a hablar si llamo en español?", "acceptedAnswer": { "@type": "Answer", "text": "Con las mismas personas que dibujan sus planos — no es un folleto traducido ni un servicio de traducción. Llámenos y verá: 323.566.8096." } }
     ]
   }
   </script>

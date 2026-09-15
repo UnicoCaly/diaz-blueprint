@@ -152,7 +152,7 @@ const COPY = {
       detached: {
         name: 'ADU separada',
         status: 'eligible',
-        note: 'Una casita independiente en el patio. Por ley del estado, su ciudad no puede bloquear 800 pies cuadrados; muchas ciudades permiten hasta unos 1,200.',
+        note: 'Una casita independiente en el patio. Por ley del estado, su ciudad no puede bloquear una unidad de al menos 800 pies cuadrados; muchas ciudades permiten hasta unos 1,200.',
       },
       attached: {
         name: 'ADU pegada a la casa',
@@ -209,11 +209,11 @@ const COPY = {
     },
     note: {
       nonResidential: 'Si en realidad esto es una casa y el registro está atrasado, díganos y nosotros revisamos el terreno.',
-      noDwelling: 'Si aquí ya hay una casa y al registro le falta, avísenos y lo revisamos de cerca.',
+      noDwelling: 'Si aquí ya hay una casa y el registro no la tiene, avísenos y lo revisamos de cerca.',
       multiFamily: 'En propiedades de varias unidades, lo de la conversión y lo de las ADU separadas se puede juntar, así que muchas veces hay más capacidad de la que los dueños esperan.',
       smallLot:
         'Su terreno es de los chicos, así que convertir el garaje o hacer una JADU casi siempre es el camino más realista. Aun así, la ley del estado protege una unidad separada de 800 pies cuadrados, si cabe con 4 pies de separación a los lados y atrás.',
-      jaduOwnerOccupancy: 'Una JADU le puede pedir que usted viva en la propiedad solo si comparte el baño con la casa principal (regla de 2026).',
+      jaduOwnerOccupancy: 'Con una JADU le pueden exigir que usted viva en la propiedad, pero solo si comparte el baño con la casa principal (regla de 2026).',
     },
   },
 };

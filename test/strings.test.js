@@ -57,11 +57,11 @@ test('the two language tables are parallel — same ids, same shapes', () => {
 test('STRINGS.en carries the approved fix-it, outage and out-of-area copy word for word', () => {
   assert.equal(
     straight(S.en.fix_geocode_miss),
-    "We couldn't find that address. Add the city, like 8650 California Ave, South Gate, and try again. Or call us and we'll look it up with you: {phone}."
+    "We couldn't find that address. Add the city, like 4321 Tweedy Blvd, South Gate, and try again. Or call us and we'll look it up with you: {phone}."
   );
   assert.equal(
     straight(S.en.fix_geocode_error),
-    "Our address lookup isn't answering right now. Try again in a minute, or call us: {phone}."
+    "Something on our side isn't answering right now — that's us, not your address. Try again in a minute, or call us: {phone}."
   );
   assert.equal(
     S.en.ask_outside_coverage,
@@ -74,7 +74,7 @@ test('STRINGS.en carries the approved fix-it, outage and out-of-area copy word f
 test('STRINGS.es carries the reviewed Spanish fix-it, outage and out-of-area copy', () => {
   assert.equal(
     S.es.fix_geocode_miss,
-    'No encontramos esa dirección. Agregue la ciudad, como 8650 California Ave, South Gate, y pruebe otra vez. O llámenos y la buscamos con usted: {phone}.'
+    'No encontramos esa dirección. Agregue la ciudad, así: 4321 Tweedy Blvd, South Gate, y pruebe otra vez. O llámenos y la buscamos con usted: {phone}.'
   );
   assert.equal(
     S.es.ask_outside_coverage,
@@ -156,4 +156,35 @@ test('analytics: every event carries lang, and none carries the address, name or
   const result = calls.find((c) => c.name === 'lot_check_result');
   assert.match(result.params, /verdict:/);
   assert.match(result.params, /reason:/);
+});
+
+test('the outage prompt names no cause it cannot know, and keeps the reassurance', () => {
+  // fix_geocode_error is also the message for ANY /api/check failure — the worker
+  // being down, a 5xx, a bad body, the visitor's own connection. In those cases
+  // the address lookup is fine, so the copy must not say it isn't; and it has to
+  // carry the "that's us, not your address" line the API's own card carries, which
+  // is the part that stops a visitor blaming their address and giving up.
+  for (const lang of ['en', 'es']) {
+    const s = S[lang].fix_geocode_error;
+    assert.ok(!/address lookup|búsqueda de direcciones/i.test(s), `${lang}: names the geocoder as the cause`);
+    assert.match(s, /not your address|no de su dirección/i, `${lang}: keeps the reassurance`);
+    assert.match(s, /\{phone\}/, `${lang}: still ends at the phone number`);
+  }
+});
+
+test('the fix-it prompt teaches the same address format the field shows', () => {
+  // The old example was South Gate City Hall: a visitor who followed the prompt
+  // literally got a non-residential "Needs a Closer Look" card as their reward.
+  for (const lang of ['en', 'es']) {
+    assert.match(S[lang].fix_geocode_miss, /4321 Tweedy Blvd, South Gate/, `${lang}: uses the placeholder address`);
+    assert.ok(!/8650 California Ave/.test(S[lang].fix_geocode_miss), `${lang}: no City Hall example`);
+  }
+});
+
+test('render is guarded so a front-end error is never reported as a lookup outage', () => {
+  // lot_check_result has already fired by the time render() runs; if render throws,
+  // the .catch must not also fire lot_check_error and show the outage prompt.
+  assert.match(APP, /let delivered = false/);
+  assert.match(APP, /delivered = true;\s*\n\s*render\(data\);/);
+  assert.match(APP, /if \(delivered\) return;/);
 });

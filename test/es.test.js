@@ -75,13 +75,27 @@ test('nothing redirects by browser language — the visitor chooses', () => {
 });
 
 test('both pages carry the language switch, and it survives the mobile header collapse', () => {
-  assert.match(EN, /<a class="lc-lang-link" href="\/es\/" lang="es" hreflang="es">Español<\/a>/);
-  assert.match(ES, /<a class="lc-lang-link" href="\/" lang="en" hreflang="en">English<\/a>/);
+  assert.match(EN, /<a class="lc-lang-link" href="\/es\/" lang="es" hreflang="es"><span class="lc-lang-link__long">Español<\/span><span class="lc-lang-link__short">ES<\/span><\/a>/);
+  assert.match(ES, /<a class="lc-lang-link" href="\/" lang="en" hreflang="en"><span class="lc-lang-link__long">English<\/span><span class="lc-lang-link__short">EN<\/span><\/a>/);
 
-  // The 760px block hides the decorative header bits. The switch must not be there.
+  // The decorative "Hablamos Español" span is gone from both headers: the switch
+  // carries the bilingual signal now, and it is the version you can click.
+  assert.ok(!/dbp-header__espanol/.test(EN), 'no decorative Spanish span left in the English header');
+  assert.ok(!/dbp-header__espanol/.test(ES), 'no decorative Spanish span left in the Spanish header');
+
+  // The 760px block hides the decorative header bits. The switch must not be one of
+  // them: it is the only way a Spanish-dominant visitor on a phone finds /es/.
   const mobile = CSS.slice(CSS.indexOf('@media (max-width: 760px)'), CSS.indexOf('@media (min-width: 761px)'));
-  assert.match(mobile, /\.dbp-header__espanol \{ display: none; \}/, 'the decorative Spanish line is still hidden on mobile');
-  assert.ok(!/\.lc-lang-link[^{]*\{[^}]*display:\s*none/.test(mobile), 'the language switch must stay visible on phones');
+  assert.ok(
+    !/\.lc-lang-link\s*\{[^}]*display:\s*none/.test(mobile),
+    'the language switch itself must stay visible on phones'
+  );
+  // Phones swap the long label for the short code — exactly one is ever visible, and
+  // display:none keeps the other out of the accessibility tree, so the accessible
+  // name always equals the visible text (WCAG 2.5.3 Label in Name).
+  assert.match(mobile, /\.lc-lang-link__long \{ display: none; \}/, 'phones hide the long label');
+  assert.match(mobile, /\.lc-lang-link__short \{ display: inline; \}/, 'phones show the short label');
+  assert.match(CSS, /\.lc-lang-link__short \{ display: none; \}/, 'the short label is hidden by default');
   assert.match(CSS, /\.lc-lang-link \{[\s\S]*?min-height: 44px;/, 'the switch keeps a 44px tap target');
 });
 
@@ -230,5 +244,71 @@ test('the sitemap lists both URLs with xhtml alternates', () => {
       2,
       `both <url> entries declare hreflang="${hreflang}"`
     );
+  }
+});
+
+test('translated Google reviews are marked as translations, and the claim about them is true', () => {
+  // The English page tags the one genuinely-Spanish review with lang="es". On /es/
+  // the other two are translations, and presenting them as the reviewer's own
+  // words is the one honesty problem a Spanish reader would catch. The English
+  // "one word in common" also only works across two languages — in Spanish
+  // "honesto" and "honradez" are different words.
+  for (const quote of ['Profesional, a tiempo y honesto', 'Lleve su proyecto hasta la meta']) {
+    const i = ES.indexOf(quote);
+    assert.ok(i > -1, `missing quote: ${quote}`);
+    const around = ES.slice(i, i + 400);
+    assert.match(around, /traducida del inglés/, `${quote}: not marked as a translation`);
+  }
+  assert.ok(
+    !/una palabra en común/.test(ES),
+    'the cross-language "one word in common" claim cannot be made inside one language'
+  );
+  // The genuinely-Spanish review keeps its lang tag.
+  assert.match(ES, /<span lang="es">"Seriedad y honradez profesional\."<\/span>/);
+});
+
+test('/es/ JSON-LD defines every node it points at', () => {
+  const blocks = [...ES.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const ids = new Set();
+  const collect = (node) => {
+    if (Array.isArray(node)) return node.forEach(collect);
+    if (!node || typeof node !== 'object') return;
+    if (node['@type'] && node['@id']) ids.add(node['@id']);
+    Object.values(node).forEach(collect);
+  };
+  blocks.forEach(collect);
+  const refs = [...JSON.stringify(blocks).matchAll(/"(?:isPartOf|about|publisher)":\s*\{\s*"@id":\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(refs.length > 0);
+  for (const ref of refs) {
+    assert.ok(ids.has(ref), `/es/ points at ${ref} but nothing on the page defines it`);
+  }
+});
+
+test('/es/ placeholders show the full street-and-city example', () => {
+  // At 1366 and 1440 the longer Spanish button squeezes the hero field to 267px,
+  // and "ej. 4321 Tweedy Blvd, South Gate" rendered as "…South Gat" — cutting
+  // precisely the city, which is the thing the "(calle y ciudad)" label teaches.
+  const inputs = [...ES.matchAll(/<input[^>]*name="address"[^>]*>/gs)];
+  assert.equal(inputs.length, 2);
+  for (const [tag] of inputs) {
+    assert.match(tag, /placeholder="4321 Tweedy Blvd, South Gate"/, 'no "ej." prefix, full example intact');
+    assert.match(tag, /maxlength="100"/);
+  }
+});
+
+test('the Spanish page keeps the reviewed wording out of the machine-translation tells', () => {
+  const text = ES.replace(/<!--[\s\S]*?-->/g, '');
+  const banned = [
+    ['en claro', 'calque of "plainly" — use "sin rodeos" / "en palabras sencillas"'],
+    ['trabajable', 'calque of "workable"'],
+    ['Por 35 años', 'calque of "For 35 years" — use en / durante / desde hace'],
+    ['renta pareja', '"pareja" reads as couple/partner'],
+    ['Hechos para pasar', '"hechos" parses first as the noun'],
+    ['no le vamos a decir que sí', 'unrecoverable; the page says "no vamos a fingir"'],
+    ['toda la transacción', '"transacción" is cold and financial here'],
+    ['ronda por ronda', 'the collocation is "ronda tras ronda"'],
+  ];
+  for (const [phrase, why] of banned) {
+    assert.ok(!text.includes(phrase), `/es/ still contains "${phrase}" — ${why}`);
   }
 });

@@ -30,6 +30,22 @@ through to "Needs a Closer Look" with the phone path — never a definitive answ
 address the geocoder can't find (or can't reach) gets an inline fix-it prompt at the
 form that was used, which also ends at the phone number.
 
+The Census geocoder rejects any address string over 100 characters outright, and
+that rejection reads back as a plain no-match — so the visitor would be told to
+"add the city", which makes an already-too-long address worse. Both address inputs
+carry `maxlength="100"`, and `checkAddress()` clamps what it sends to
+`GEOCODE_MAX_CHARS` while keeping the visitor's full text for the card and the lead.
+
+### Sticky-header offset
+`#results` and `#pro-lane` are scrolled to programmatically, and the sticky header
+would cover their first 30–40px if `scroll-margin-top` were a hard-coded guess —
+which is exactly what happened when the header grew from 68px to 120px on phones.
+`app.js` measures the rendered header into `--lc-header-offset` on load, on resize,
+and immediately before every programmatic scroll; `styles.css` keeps per-breakpoint
+static values as the no-JS fallback. If you change a header rule, `test/layout.test.js`
+checks the fallbacks still clear their header, and
+`scratchpad/lc-sept/scripts/qa-geometry.mjs` measures the real thing in Chromium.
+
 ### Bilingual (English + Spanish)
 Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the default;
 `/es/` is the Spanish page. Nothing redirects by browser language — a visitor switches

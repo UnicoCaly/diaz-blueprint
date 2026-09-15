@@ -152,18 +152,26 @@ a:hover { text-decoration: underline; }
 .lc-goalrow__chips--center { justify-content: center; }
 
 /* Header pro-lane link */
-.lc-pro-link { color: rgba(255,255,255,.75); font-size: 13px; margin-right: 14px; }
+.lc-pro-link { color: rgba(255,255,255,.75); font-size: 13px; }
 .lc-pro-link:hover { color: #fff; }
 
 /* Header language switch (2026-09-15, audit decision B2). Underlined so it reads as
    a control, not a slogan, and it must SURVIVE the mobile header collapse below —
-   it is the only way a Spanish-dominant visitor on a phone finds /es/. */
+   it is the only way a Spanish-dominant visitor on a phone finds /es/.
+   It also REPLACES the decorative "Hablamos Español" span, which used to sit three
+   items away saying the same word (2026-09-15 copy review): one Spanish word in the
+   header, and it is the one you can click. */
 .lc-lang-link {
   color: var(--dbp-white); font-size: 13px; font-weight: 600;
   text-decoration: underline; text-underline-offset: 3px;
   display: inline-flex; align-items: center; min-height: 44px;
 }
 .lc-lang-link:hover { color: #fff; }
+/* Two labels, one control. The long one everywhere there is room; the short code on
+   phones, where the full word is what pushed the contact row onto a second line.
+   display:none keeps the hidden one out of the accessibility tree, so the accessible
+   name always equals the visible text (WCAG 2.5.3). */
+.lc-lang-link__short { display: none; }
 
 /* Hero plan warn label + compact relabel for long goal names */
 .plan-dim--warn { fill: #D97706; }
@@ -275,8 +283,14 @@ a:hover { text-decoration: underline; }
 .dbp-logo--header { height: 56px; }
 .dbp-logo-link { display: inline-flex; align-items: center; line-height: 0; }
 
-/* Sticky header must not cover scrolled-to targets (header is taller now) */
-#results, #pro-lane { scroll-margin-top: 116px; }
+/* Sticky header must not cover scrolled-to targets.
+   --lc-header-offset is measured from the rendered header by app.js (on load, on
+   resize, and immediately before every programmatic scroll), so this tracks the real
+   header at any width, zoom or font size instead of a hard-coded guess that goes
+   stale the moment the header grows. The per-breakpoint values below are the no-JS
+   fallback and must stay >= the header height at that width — see
+   test/layout.test.js and scripts/qa-geometry.mjs. */
+#results, #pro-lane { scroll-margin-top: var(--lc-header-offset, 116px); }
 
 /* Verdict banner contrast (page-layer override of DS tones for small text) */
 .dbp-verdict--yes { background: #0E7A37; }
@@ -303,11 +317,17 @@ a:hover { text-decoration: underline; }
 .lc-proago__logo { height: 38px; width: auto; opacity: 0.92; }
 
 /* Labeled inputs inside the flex address forms */
+.lc-form .lc-labeled { flex: 1 1 280px; }
 /* The flex-basis only decides where the row wraps; the field still grows to fill
    it. 240 (was 280) keeps the longer Spanish button ('Revisar mi lote — gratis',
    244px) on the same row as the input inside the 521px hero column — at 280 the
-   button wrapped and sat 85px further down /es/. English renders identically. */
-.lc-form .lc-labeled { flex: 1 1 240px; }
+   button wrapped and sat 85px further down /es/. English renders identically.
+   Scoped to the two ADDRESS forms (2026-09-15 code review): `.lc-form .lc-labeled`
+   also matches #handbook-form, where 240 restacked the email field and its button
+   onto one row at >=768px — an unreviewed change to an English section this branch
+   never set out to touch. */
+#lotcheck-form .lc-labeled,
+.lotcheck-form-bottom .lc-labeled { flex: 1 1 240px; }
 .lc-form .lc-labeled .dbp-input { width: 100%; }
 .lc-form { align-items: flex-end; }
 
@@ -340,16 +360,19 @@ a:hover { text-decoration: underline; }
   .lc-pro-form { grid-template-columns: 1fr; }
 
   /* Collapse the two-row (~127px) sticky header to one clean ~64px row on phones.
-     "Est. 1991" is decorative here, like the already-hidden espanol / pro link. */
+     "Est. 1991" is decorative here, like the already-hidden pro link. */
   .dbp-header { padding: 12px 20px; }
-  .dbp-header__espanol { display: none; }
   .lc-pro-link { display: none; }
   .dbp-header__est { display: none; }
-  /* The language switch stays — it is a control, not decoration. Tighten the row
-     so "Español" and the phone number both fit at 360px. */
+  /* The language switch stays — it is a control, not decoration. Measured 2026-09-15:
+     at 360px the row has 320px to spend, and "Español" (50px) beside a 40px-tall logo
+     (160px wide) needed 371px, so the contact row wrapped and the sticky header went
+     68px -> 120px on every phone. Two levers bring it back under 320: the short "ES"
+     label, and a 32px logo. Verified one row at 320, 360, 375, 390 and 414. */
   .dbp-header__contact { gap: 10px; }
-  .lc-lang-link { margin-right: 0; }
-  .dbp-logo--header { height: 40px; }
+  .lc-lang-link__long { display: none; }
+  .lc-lang-link__short { display: inline; }
+  .dbp-logo--header { height: 32px; }
   #results, #pro-lane { scroll-margin-top: 80px; }
 
   /* Kill the 6px horizontal overflow: grid items default to min-width:auto, so the
@@ -451,12 +474,16 @@ a:hover { text-decoration: underline; }
 .lc-form .dbp-input[aria-invalid="true"] { border-color: #B45309; }
 
 .lc-recheck {
-  margin: 0; padding: 8px 28px;
+  margin: 0; padding: 2px 28px;
   background: var(--dbp-warm); border-bottom: 1px solid var(--dbp-gray-200);
   font-size: 14px; line-height: 1.4;
 }
+/* 44px tall (WCAG 2.5.5), like .lc-lang-link and .dbp-phone. This is the recovery
+   control for someone who just got the wrong address back — it has to be tappable.
+   The height lives on the anchor, not on .lc-recheck's padding, so the card's top
+   spacing stays where it was. */
 .lc-recheck__link {
-  display: inline-block; padding: 6px 0; /* 24px+ tap target */
+  display: inline-flex; align-items: center; min-height: 44px;
   color: #005DA6; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
 }
 @media (max-width: 600px) {

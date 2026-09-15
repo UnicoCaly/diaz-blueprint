@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkAddress, onRequestPost, LOOKUP_REASONS } from '../functions/api/check.js';
+import { checkAddress, onRequestPost, LOOKUP_REASONS, GEOCODE_MAX_CHARS } from '../functions/api/check.js';
 import { ENGINE_REASONS } from '../shared/rules.js';
 import { GeocodeError } from '../shared/geocode.js';
 import { ParcelLookupError } from '../shared/parcels.js';
@@ -290,4 +290,29 @@ test('es: a Spanish card never falls back to the county’s English use descript
   // English still prefers the county's own wording, which is more specific.
   const en = await checkAddress('x', deps({ geo: GEO_LA, la: { ...SFR_LA, classification: 'other', useDesc: 'Government Parcel' } }), 'en');
   assert.ok(en.facts.some((f) => f.num === 'Government Parcel'));
+});
+
+test('the geocoder never sees more than the 100 characters it accepts', async () => {
+  // The Census API answers anything longer with HTTP 400 {"errors":["Address
+  // cannot be empty and cannot exceed 100 characters"]}, which reads back as a
+  // plain miss — so the page told the visitor to "add the city", making an
+  // already-too-long address worse. Both inputs carry maxlength="100"; this is
+  // the backstop for a paste or a scripted call.
+  const long = '8650 California Ave, Apartment Number Four Hundred And Twenty One, South Gate, California 90280, United States of America';
+  assert.ok(long.length > GEOCODE_MAX_CHARS, 'fixture is actually over the limit');
+
+  let sawAddress = null;
+  const d = deps({ geo: GEO_LA, la: SFR_LA });
+  const out = await checkAddress(long, {
+    ...d,
+    geocodeAddress: async (a) => {
+      sawAddress = a;
+      return GEO_LA;
+    },
+  });
+  assert.ok(sawAddress.length <= GEOCODE_MAX_CHARS, `sent ${sawAddress.length} chars to the geocoder`);
+  assert.equal(sawAddress, long.slice(0, GEOCODE_MAX_CHARS));
+  // Street and city — the part that makes a match — survive the clamp.
+  assert.ok(sawAddress.includes('8650 California Ave'));
+  assert.equal(out.reason, 'evaluated', 'a long address still gets a real answer');
 });

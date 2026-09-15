@@ -97,7 +97,12 @@ export async function geocodeAddress(address, opts = {}) {
   const m = matches[0];
   const lon = Number(m && m.coordinates && m.coordinates.x);
   const lat = Number(m && m.coordinates && m.coordinates.y);
-  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  // A match we cannot use is a malformed service response, not a bad address —
+  // returning null here would tell the visitor "we couldn't find that address"
+  // for a problem that is entirely ours.
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
+    throw new GeocodeError('bad_response', 'Census geocoder match had no usable coordinates');
+  }
 
   const counties = m.geographies && m.geographies.Counties;
   const county = Array.isArray(counties) ? counties[0] : null;

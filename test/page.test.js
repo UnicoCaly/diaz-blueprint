@@ -124,9 +124,29 @@ test('speed wording stays hedged (never an unhedged "in seconds" promise)', () =
   }
 });
 
-test('meta description stays under 160 characters', () => {
+test('meta description leaves room for the Spanish line in the snippet', () => {
+  // Google truncates around 155-160, and "Hablamos Español." is last in the
+  // sentence order — at exactly 160 it was the first thing cut, and it is the
+  // one positioning claim in a description that is otherwise a feature list.
   const d = metaContent(INDEX, 'name', 'description');
-  assert.ok(d.length <= 160, `meta description is ${d.length} chars`);
+  assert.ok(d.length <= 155, `meta description is ${d.length} chars`);
+  assert.ok(/Hablamos Español[.]$/.test(d), 'the bilingual signal is the line that must survive');
+});
+
+test('both address inputs cap at the 100 characters the geocoder accepts', () => {
+  // The Census API answers anything longer with a 400 that reads back as a plain
+  // miss, so the page told the visitor to add the city — advice that makes an
+  // already-too-long address worse.
+  const inputs = [...INDEX.matchAll(/<input[^>]*name="address"[^>]*>/gs)];
+  assert.equal(inputs.length, 2, 'hero form and bottom CTA');
+  for (const [tag] of inputs) {
+    assert.match(tag, /maxlength="100"/, `address input has no maxlength: ${tag.slice(0, 60)}`);
+  }
+});
+
+test('the Open Graph locale pairing is reciprocal, like the hreflang pairing', () => {
+  assert.match(INDEX, /<meta property="og:locale" content="en_US" \/>/);
+  assert.match(INDEX, /<meta property="og:locale:alternate" content="es_US" \/>/);
 });
 
 test('JSON-LD blocks still parse and keep the business and FAQ entities', () => {

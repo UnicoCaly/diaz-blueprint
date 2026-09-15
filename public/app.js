@@ -30,6 +30,37 @@
     return l.indexOf('es') === 0 ? 'es' : 'en';
   })();
 
+  /* ---------- Sticky-header offset for scrolled-to targets ----------
+     scroll-margin-top on #results / #pro-lane has to clear the sticky header, and
+     the header's height is not a constant: it changes with width, with zoom, with
+     the visitor's font size, and it changed under us when the language switch was
+     added (68px -> 120px on phones), which left the top 40px of the result card —
+     including the "Check a different address" link — sliced in half behind the
+     header. Measure the header instead of guessing. styles.css keeps hard-coded
+     per-breakpoint fallbacks for the no-JS case. */
+  const HEADER_CLEARANCE = 12; // breathing room between header and card top
+  function syncHeaderOffset() {
+    const hdr = document.querySelector('.dbp-header');
+    if (!hdr) return;
+    let stuck = true;
+    try {
+      const pos = window.getComputedStyle(hdr).position;
+      stuck = pos === 'sticky' || pos === 'fixed';
+    } catch (e) {}
+    const h = stuck ? Math.ceil(hdr.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--lc-header-offset', h + HEADER_CLEARANCE + 'px');
+  }
+  syncHeaderOffset();
+  window.addEventListener('resize', syncHeaderOffset);
+  window.addEventListener('orientationchange', syncHeaderOffset);
+
+  // Every programmatic scroll to a header-covered target goes through this.
+  function scrollToTarget(el) {
+    if (!el) return;
+    syncHeaderOffset();
+    el.scrollIntoView({ behavior: SCROLL, block: 'start' });
+  }
+
   /* ---------- UI strings — parallel tables, English is the fallback ----------
      Every string the visitor reads during or after a check lives here; render
      code reads them through t() / tHtml() only. {phone} becomes the tel: link
@@ -85,8 +116,13 @@
       ask_look: 'An automated check can only go so far with this lot. A person can read it — free. And if the answer is no, you’ll have it before you’ve spent a dollar.',
       ask_outside_coverage: 'The tool only reads Los Angeles and Orange County records. A person can still help. Call us: {phone}.',
       // Inline prompts at the address form (no result card).
-      fix_geocode_miss: 'We couldn’t find that address. Add the city, like 8650 California Ave, South Gate, and try again. Or call us and we’ll look it up with you: {phone}.',
-      fix_geocode_error: 'Our address lookup isn’t answering right now. Try again in a minute, or call us: {phone}.',
+      // The worked example is the field's own placeholder address, so the page
+      // teaches one format — and a visitor who copies it literally gets a normal
+      // residential result, not the City Hall "Needs a Closer Look" card.
+      fix_geocode_miss: 'We couldn’t find that address. Add the city, like 4321 Tweedy Blvd, South Gate, and try again. Or call us and we’ll look it up with you: {phone}.',
+      // Also the message when /api/check itself fails, so it names no cause it
+      // can't know — and it keeps the reassurance the API's own card carries.
+      fix_geocode_error: 'Something on our side isn’t answering right now — that’s us, not your address. Try again in a minute, or call us: {phone}.',
       // Qualification chips on the result card.
       timeline_label: 'When would you want to start?',
       timeline_now: 'Ready now',
@@ -128,7 +164,7 @@
       verdict_look: 'Necesita una revisión más de cerca',
       county_fmt: 'Condado de {county}',
       recheck_link: 'Revisar otra dirección',
-      sec_facts: 'Su terreno, según los registros del condado',
+      sec_facts: 'Su lote, según los registros del condado',
       sec_types: 'Lo que es probable que quepa',
       sec_costs: 'Costo aproximado de construcción',
       sec_notes: 'Vale la pena saber',
@@ -145,29 +181,29 @@
       sr_loading: 'Estamos leyendo su terreno. El resultado aparece abajo.',
       sr_result: 'Resultado listo: {title}.',
       sr_result_addr: 'Resultado listo: {title} para {address}.',
-      owner_ack: 'Entendido. Su resultado va a hablar de eso.',
+      owner_ack: 'Entendido. Lo tomamos en cuenta en su resultado.',
       goal_lines: {
         family: 'Usted dijo que es para la familia. Si el terreno lo permite, hablamos de lo que mantiene a su mamá o a su papá cerca y con su propio espacio, el tipo de plano que dibujamos desde 1991.',
         kids: 'Usted dijo que es para sus hijos ya grandes. Si el terreno lo permite, hablamos de un lugar que les deje quedarse en el barrio, cerca de la familia y con su propia puerta.',
         rental: 'Usted dijo renta. No le vamos a prometer una cantidad de renta; nadie honesto puede. Lo que sí podemos decirle es qué es probable que se pueda construir y cuánto cuesta más o menos. Lo demás son sus números.',
-        office: 'Usted dijo oficina o estudio. Los espacios más chicos libran los problemas del terreno más seguido, así que vale la pena ver con honestidad qué le dejan sus separaciones.',
+        office: 'Usted dijo oficina o estudio. Entre más chico el espacio, más seguido cabe sin pelearse con el lote, así que vale la pena ver con honestidad qué le dejan sus separaciones.',
         legacy: 'Usted dijo que es para la siguiente generación. Bien dibujada y con permiso, una sola propiedad puede sostener a dos generaciones. Vale la pena hacerlo en papel, por la vía legal.',
       },
       owner_notes: {
-        helping: 'Métalos a la llamada. Hablamos con quien le toque decidir, en español o en inglés.',
+        helping: 'Inclúyalos en la llamada. Hablamos con quien le toque decidir, en español o en inglés.',
         looking: 'Revisar antes de comprar es el orden correcto. Podemos leer el terreno antes de que usted se comprometa.',
       },
       ask_yes: 'Es probable que su terreno sirva. El siguiente paso es que una persona lea los detalles, gratis, por teléfono, antes de que usted gaste nada.',
-      ask_conditions: 'Las condiciones son donde 35 años se notan. Pregúntenos cómo se ve su versión de lo que sí funciona. La llamada es gratis de todos modos.',
+      ask_conditions: 'Las condiciones son donde se notan los 35 años. Pregúntenos qué sí se puede hacer en su lote. La llamada es gratis de todos modos.',
       ask_look: 'Una revisión automática solo llega hasta cierto punto con este terreno. Una persona sí lo puede leer, gratis. Y si la respuesta es no, la va a tener antes de gastar un dólar.',
       ask_outside_coverage: 'La herramienta solo lee los registros de los condados de Los Angeles y Orange. Una persona todavía le puede ayudar. Llámenos: {phone}.',
-      fix_geocode_miss: 'No encontramos esa dirección. Agregue la ciudad, como 8650 California Ave, South Gate, y pruebe otra vez. O llámenos y la buscamos con usted: {phone}.',
-      fix_geocode_error: 'Nuestra búsqueda de direcciones no está respondiendo en este momento. Pruebe otra vez en un minuto, o llámenos: {phone}.',
+      fix_geocode_miss: 'No encontramos esa dirección. Agregue la ciudad, así: 4321 Tweedy Blvd, South Gate, y pruebe otra vez. O llámenos y la buscamos con usted: {phone}.',
+      fix_geocode_error: 'Algo de nuestro lado no está respondiendo en este momento — es cosa nuestra, no de su dirección. Pruebe otra vez en un minuto, o llámenos: {phone}.',
       timeline_label: '¿Cuándo le gustaría empezar?',
       timeline_now: 'Listo ahora',
       timeline_year: 'Dentro de un año',
       timeline_exploring: 'Solo estoy viendo',
-      exploring_note: 'Estar viendo está bien. El manual que está más abajo en esta página es justo para eso, y el teléfono sirve cuando usted esté listo.',
+      exploring_note: 'Estar viendo está bien. El manual que está más abajo en esta página es justo para eso, y aquí estamos para cuando usted esté listo.',
       callfor_label: '¿A quién le llamamos?',
       callfor_me: 'Llámeme a mí — es mi casa',
       callfor_family: 'Llame a mi hijo o hija — ellos me ayudan con esto',
@@ -183,15 +219,15 @@
       lead_phone_yours: 'Su teléfono',
       lead_submit: 'Pedir la revisión honesta — gratis',
       lead_microcopy: 'El equipo de Margarita le llama sobre este terreno, en español o en inglés. Si no se puede, también se lo decimos. Sin listas y sin correo que usted no pidió.',
-      lead_fail: 'No pudimos guardar su teléfono en este momento, y no le vamos a decir que sí. Mejor llámenos: {phone}. Contesta una persona, en español o en inglés.',
+      lead_fail: 'No pudimos guardar su teléfono en este momento, y no vamos a fingir que sí. Mejor llámenos: {phone}. Contesta una persona, en español o en inglés.',
       lead_thanks: 'Listo. Una persona le va a llamar, en español o en inglés. Si la respuesta honesta es no, esa es la respuesta que va a recibir. Si le queda más fácil, llámenos de lunes a viernes, de 9 a 5: {phone}.',
       try_again: 'Intentar otra vez',
       handbook_thanks_lead: 'Su manual —',
       handbook_thanks_link: 'descárguelo aquí',
-      handbook_thanks_tail: 'Esa fue toda la transacción. El manual está en inglés; si prefiere que se lo expliquemos en español, llámenos al {phone}.',
+      handbook_thanks_tail: 'Ese fue todo el trato. El manual está en inglés; si prefiere que se lo expliquemos en español, llámenos al {phone}.',
       handbook_fail: 'Eso no se guardó en este momento. Llame o mande un mensaje al {phone} y le hacemos llegar el manual de otra forma.',
       pro_thanks: 'Listo. Le llamamos para hablar de proyectos y precios. Si le queda más rápido, la línea es {phone}.',
-      pro_fail: 'No pudimos guardar eso en este momento, y no le vamos a decir que sí. Llame al {phone} y diga que usted construye. Contesta una persona.',
+      pro_fail: 'No pudimos guardar eso en este momento, y no vamos a fingir que sí. Llame al {phone} y diga que usted construye. Contesta una persona.',
     },
   };
   // END STRINGS
@@ -357,7 +393,7 @@
       loadingStep.textContent = steps[i];
     }, 2200);
     showOwnerQuestion();
-    resultsSection.scrollIntoView({ behavior: SCROLL, block: 'start' });
+    scrollToTarget(resultsSection);
   }
 
   function stopLoading() {
@@ -499,7 +535,7 @@
         ? tFill('sr_result_addr', { title: vTitle, address: data.matchedAddress })
         : tFill('sr_result', { title: vTitle });
     }
-    resultsSection.scrollIntoView({ behavior: SCROLL, block: 'start' });
+    scrollToTarget(resultsSection);
     const vt = cardEl.querySelector('.dbp-verdict__title');
     if (vt) vt.focus({ preventScroll: true });
   }
@@ -620,6 +656,7 @@
   }
 
   function focusFormInput(form, input, select) {
+    syncHeaderOffset();
     form.scrollIntoView({ behavior: SCROLL, block: 'center' });
     input.focus({ preventScroll: true });
     if (select && input.value) {
@@ -670,6 +707,7 @@
   function runCheck(address, form) {
     if (checking) return;
     checking = true;
+    let delivered = false; // the response arrived and we handed it to render()
     clearFixPrompts();
     startLoading();
     track('lot_check_run');
@@ -693,12 +731,17 @@
         if (reason === 'geocode_miss') return showFixPrompt(form, 'fix_geocode_miss');
         if (reason === 'geocode_error') return showFixPrompt(form, 'fix_geocode_error');
         data.inputAddress = address;
+        // Rendering is ours, not the request's. If it throws, the catch below must
+        // not report a front-end bug as a lookup outage — lot_check_result has
+        // already fired, and the visitor would be told to blame our geocoder.
+        delivered = true;
         render(data);
       })
       .catch(() => {
         // /api/check itself failed (network, 5xx, bad body): an outage, not the
         // visitor's address. Same inline pattern, same phone number.
         stopLoading();
+        if (delivered) return; // a render error, already counted as a result
         track('lot_check_error');
         showFixPrompt(form, 'fix_geocode_error');
       })

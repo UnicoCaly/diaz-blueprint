@@ -233,3 +233,18 @@ test('OC parcel: success, miss and error are told apart', async () => {
     await assert.rejects(lookupOCParcel(-117.9, 33.8), (err) => err instanceof ParcelLookupError);
   });
 });
+
+test('geocode: a match with unusable coordinates is a service problem, not a miss', async () => {
+  // Returning null here would surface as geocode_miss — "We couldn't find that
+  // address" — for a malformed response that has nothing to do with the address.
+  const match = (coords) =>
+    jsonResponse({ result: { addressMatches: [{ matchedAddress: '123 EXAMPLE ST', coordinates: coords, geographies: {} }] } });
+  for (const coords of [undefined, {}, { x: 'abc', y: 'def' }, { x: 'n/a', y: 33.9 }]) {
+    await withFetch(() => match(coords), async () => {
+      await assert.rejects(
+        geocodeAddress('123 Example St'),
+        (err) => err instanceof GeocodeError && err.kind === 'bad_response'
+      );
+    });
+  }
+});

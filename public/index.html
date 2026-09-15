@@ -12,7 +12,7 @@
     gtag('js', new Date());
     gtag('config', 'G-V1L46XX826');
   </script>
-  <meta name="description" content="Free ADU feasibility check for Los Angeles &amp; Orange County. See what your lot likely allows — size, type, cost. Most answers in a few seconds. Hablamos Español." />
+  <meta name="description" content="Free ADU feasibility check for Los Angeles &amp; Orange County. See what your lot likely allows — size, type, cost. Most answers in seconds. Hablamos Español." />
   <link rel="canonical" href="https://lotcheck.diazblueprint.com/" />
   <!-- Bilingual pair (2026-09-15, audit decision B2). English stays the default and
        the x-default; nothing redirects by browser language — the visitor chooses. -->
@@ -27,6 +27,7 @@
   <meta property="og:url" content="https://lotcheck.diazblueprint.com/" />
   <meta property="og:site_name" content="Diaz Blueprint &amp; Drafting Services" />
   <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="es_US" />
   <meta property="og:image" content="https://lotcheck.diazblueprint.com/assets/og-lotcheck.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -64,11 +65,14 @@
       </div>
       <div class="dbp-header__contact">
         <a class="lc-pro-link" href="#pro-lane">Contractors &amp; investors</a>
-        <!-- The language switch stays visible on phones (the 'Hablamos Español'
-             text beside it is hidden below 760px as decorative). -->
-        <a class="lc-lang-link" href="/es/" lang="es" hreflang="es">Español</a>
+        <!-- The language switch stays visible on phones — it is the only way a
+             Spanish-dominant visitor on a phone finds /es/. It also carries the
+             bilingual signal on its own: the decorative "Hablamos Español" span
+             that used to sit three items along said the same word without being
+             clickable (2026-09-15 copy review). "ES" below 760px, where the full
+             word is what wrapped the contact row onto a second line. -->
+        <a class="lc-lang-link" href="/es/" lang="es" hreflang="es"><span class="lc-lang-link__long">Español</span><span class="lc-lang-link__short">ES</span></a>
         <a class="dbp-phone" href="tel:+13235668096">323.566.8096</a>
-        <span class="dbp-header__espanol" lang="es">Hablamos Español</span>
       </div>
     </div>
   </header>
@@ -99,6 +103,7 @@
                 inputmode="text"
                 autocomplete="street-address"
                 placeholder="e.g. 4321 Tweedy Blvd, South Gate"
+                maxlength="100"
                 required
                 aria-describedby="form-microcopy"
               />
@@ -197,7 +202,7 @@
         <div class="lc-deal">
           <ul class="dbp-bullets">
             <li><strong>You get:</strong> whether an ADU — the legal name for a casita — is likely buildable on your lot: detached, attached, garage conversion, or JADU (a junior unit inside your existing house)</li>
-            <li><strong>You get:</strong> the state-law size limits for each type in plain English, a ballpark cost for that kind of build, and your exact next step</li>
+            <li><strong>You get:</strong> how big each type can be — the state-law floor your city can’t go under, in plain English — plus a ballpark cost for that kind of build, and your exact next step</li>
           </ul>
           <ul class="dbp-bullets">
             <li><strong>You don't get:</strong> a guarantee. Your city has the final word at plan check, and anyone who promises otherwise is selling something</li>
@@ -442,7 +447,7 @@
         </div>
         <div class="dbp-feature dbp-feature--dark">
           <h3 class="dbp-feature__title">Weighing more than one lot? Run them all.</h3>
-          <div class="dbp-feature__body">The Lot Check is free and doesn't mind how many addresses you try. It's a first look, not underwriting — hedged on purpose. Most addresses come back in a few seconds, and that's enough to tell you which lots deserve your afternoon. For the ones that matter, call and we'll give the parcel a human read.</div>
+          <div class="dbp-feature__body">The Lot Check is free and doesn't mind how many addresses you try. It's a first look, not underwriting — hedged on purpose. Most addresses come back in a few seconds — enough of a read to tell you which lots deserve your afternoon. For the ones that matter, call and we'll give the parcel a human read.</div>
         </div>
       </div>
       <div class="lc-pro-form-wrap">
@@ -474,7 +479,7 @@
       <form class="lc-form lc-form--center lotcheck-form-bottom" data-mirror="lotcheck-form">
         <div class="lc-labeled">
           <label for="address-input-bottom">Your property address (street and city)</label>
-          <input id="address-input-bottom" class="dbp-input" type="text" name="address" autocomplete="street-address" placeholder="e.g. 4321 Tweedy Blvd, South Gate" required />
+          <input id="address-input-bottom" class="dbp-input" type="text" name="address" autocomplete="street-address" placeholder="e.g. 4321 Tweedy Blvd, South Gate" maxlength="100" required />
         </div>
         <button type="submit" class="dbp-btn dbp-btn--primary">Check My Lot — Free</button>
       </form>
