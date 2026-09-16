@@ -373,7 +373,8 @@ a:hover { text-decoration: underline; }
   .lc-lang-link__long { display: none; }
   .lc-lang-link__short { display: inline; }
   .dbp-logo--header { height: 32px; }
-  #results, #pro-lane { scroll-margin-top: 80px; }
+  /* Same measured offset as the base rule — only the no-JS fallback changes. */
+  #results, #pro-lane { scroll-margin-top: var(--lc-header-offset, 80px); }
 
   /* Kill the 6px horizontal overflow: grid items default to min-width:auto, so the
      "Garage conversion" ADU card's min-content pushed both 1fr tracks past the
@@ -409,7 +410,7 @@ a:hover { text-decoration: underline; }
 /* Short landscape phones: the sticky header is proportionally expensive — release it. */
 @media (orientation: landscape) and (max-height: 500px) {
   .dbp-header { position: static; }
-  #results, #pro-lane { scroll-margin-top: 12px; }
+  #results, #pro-lane { scroll-margin-top: var(--lc-header-offset, 12px); }
 }
 
 /* ================= WCAG 2.1 AA patches (2026-07-09 audit) ================= */
