@@ -94,7 +94,11 @@ export async function geocodeAddress(address, opts = {}) {
   }
   if (matches.length === 0) return null;
 
-  const m = matches[0];
+  // The Census can return the same street in more than one state (verified 2026-09-15:
+  // "200 W Broadway, Long Beach" returns Long Beach NY first and Long Beach CA second).
+  // Taking matches[0] blindly told a homeowner inside the service area that they were
+  // outside it. We only serve LA and Orange County, so prefer a California match.
+  const m = matches.find((c) => stateOf(c) === 'CA') || matches[0];
   const lon = Number(m && m.coordinates && m.coordinates.x);
   const lat = Number(m && m.coordinates && m.coordinates.y);
   // A match we cannot use is a malformed service response, not a bad address —
@@ -114,11 +118,20 @@ export async function geocodeAddress(address, opts = {}) {
     county: (county && county.NAME) || null, // e.g. "Los Angeles County"
     countyFips5:
       (county && (county.GEOID || (county.STATE && county.COUNTY && county.STATE + county.COUNTY))) || null,
-    state:
-      (m.addressComponents && m.addressComponents.state) ||
-      (m.geographies && m.geographies.States && m.geographies.States[0] && m.geographies.States[0].STUSAB) ||
-      null,
+    state: stateOf(m),
   };
+}
+
+function stateOf(match) {
+  return (
+    (match && match.addressComponents && match.addressComponents.state) ||
+    (match &&
+      match.geographies &&
+      match.geographies.States &&
+      match.geographies.States[0] &&
+      match.geographies.States[0].STUSAB) ||
+    null
+  );
 }
 
 // HTTP 400 whose body names the address as the problem (verified live 2026-09-15:

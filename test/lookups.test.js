@@ -45,6 +45,52 @@ test('geocode: a match resolves to the normalized geo object (success shape unch
   assert.match(calls[0].url, /address=123\+Example\+St/);
 });
 
+// Verified live 2026-09-15: "200 W Broadway, Long Beach" returns Long Beach NY first
+// and Long Beach CA second. Taking matches[0] told a homeowner inside the service area
+// that they were outside it.
+const CENSUS_TWO_STATES = {
+  result: {
+    addressMatches: [
+      {
+        matchedAddress: '200 W BROADWAY, LONG BEACH, NY, 11561',
+        coordinates: { x: -73.65, y: 40.58 },
+        addressComponents: { state: 'NY' },
+        geographies: {
+          Counties: [{ NAME: 'Nassau County', GEOID: '36059', STATE: '36', COUNTY: '059' }],
+          States: [{ STUSAB: 'NY' }],
+        },
+      },
+      {
+        matchedAddress: '200 W BROADWAY, LONG BEACH, CA, 90802',
+        coordinates: { x: -118.19, y: 33.77 },
+        addressComponents: { state: 'CA' },
+        geographies: {
+          Counties: [{ NAME: 'Los Angeles County', GEOID: '06037', STATE: '06', COUNTY: '037' }],
+          States: [{ STUSAB: 'CA' }],
+        },
+      },
+    ],
+  },
+};
+
+test('geocode: with matches in two states, the California one wins', async () => {
+  await withFetch(() => jsonResponse(CENSUS_TWO_STATES), async () => {
+    const geo = await geocodeAddress('200 W Broadway, Long Beach');
+    assert.equal(geo.state, 'CA');
+    assert.equal(geo.county, 'Los Angeles County');
+    assert.equal(geo.matchedAddress, '200 W BROADWAY, LONG BEACH, CA, 90802');
+  });
+});
+
+test('geocode: with no California match, the first match is still used', async () => {
+  const onlyNY = { result: { addressMatches: [CENSUS_TWO_STATES.result.addressMatches[0]] } };
+  await withFetch(() => jsonResponse(onlyNY), async () => {
+    const geo = await geocodeAddress('200 W Broadway, Long Beach');
+    assert.equal(geo.state, 'NY');
+    assert.equal(geo.county, 'Nassau County');
+  });
+});
+
 test('geocode: an empty addressMatches array is a true miss -> null', async () => {
   await withFetch(() => jsonResponse(CENSUS_NO_MATCH), async () => {
     assert.equal(await geocodeAddress('123 Main'), null);
