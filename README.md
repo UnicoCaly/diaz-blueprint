@@ -54,26 +54,25 @@ B2 requires. The single commit "Hold /es/ back until Margarita reviews the Spani
 `public/es/index.html`, the header Español/ES link, the hreflang alternates, the
 `og:locale:alternate`, the `/es/` sitemap entry and `test/es.test.js`.
 
-**Reverting that commit restores the code, but it does not restore a shippable page.**
-The revert applies cleanly and the suite goes green at 131/131 — and no test catches
-any of the three things that are still wrong, so green is not the signal here:
+**Reverting that commit restores the code, but read this before you trust a green run.**
+The revert applies cleanly and the suite goes green — green is not the whole signal
+here, because no test renders `/es/`. What the 2026-09-25 hero restore changed about
+that risk:
 
-1. `public/es/index.html` still opens with `<h1 class="lc-h1-stack">`, and the hero
-   commit deleted every `.lc-h1-stack` rule from `styles.css`. The Spanish headline
-   comes back as an unstyled default `<h1>`.
-2. `/es/` comes back with the hero order Carlos rejected on 2026-09-25 — the lede and
-   the goal chips still inside the hero, the product-name headline, the long label.
-3. `/es/` keeps its one `.lc-goalrow` inside `<section class="dbp-hero">`, so
-   `document.querySelector('.dbp-section .lc-goalrow')` finds nothing and the result
-   card's goal-capture clone silently does not render. (It is a clean no-op now
-   rather than an empty div with margins, but the capture is still missing.)
+1. The stacked `.lc-h1-stack` title is back on `/` and its CSS is back in
+   `styles.css`, so `public/es/index.html`, which opens with the same stacked H1,
+   comes back styled rather than as an unstyled default `<h1>`.
+2. `/es/` comes back with the hero order Carlos picked — the lede and the goal chips
+   inside the hero, the product-name headline, the long label. That is the order `/`
+   has today, so the two pages match again.
+3. `/es/` keeps its one `.lc-goalrow` inside `<section class="dbp-hero">`, which is
+   where `/` keeps its own now, so the chip handler finds it. There is no result-card
+   clone on either page any more.
 
-So `/es/` needs the new direct hero in Spanish before it can deploy: a Spanish H1 in
-place of the stacked one, the shortened label, the tightened microcopy, the lede split
-in two below the form, the goal row moved into "Las razones casi no cambian", the
-placeholder without its `ej.` prefix, and `Hablamos Español` in the header. That is new
-Spanish prose, which is exactly what Margarita's review is for — so it belongs in the
-same pass as the review, not as separate debt.
+What `/es/` still needs before it deploys is the review itself, plus the three things
+`/` picked up on 2026-09-25 that the Spanish page has not: the placeholder without its
+`ej.` prefix, `Hablamos Español` in the header at every width, and the header product
+label. None of those is new prose except the header phrase, which is already approved.
 
 Everything the Spanish page runs on is still here and untouched: `STRINGS.es` in
 `public/app.js`, the Spanish rules tables in `shared/rules.js`, the `lang` parameter on
@@ -83,8 +82,8 @@ reviewed strings cannot drift while the page is on the shelf.
 
 What ships today is English only, with the Spanish signal carried by three things that
 are on the page right now: `Hablamos Español` in the sticky header (the one surface that
-follows the visitor down a 12,863px page), the hero Spanish line with the phone number
-on it, and the Spanish in the trust block and the FAQ. The `WebSite` JSON-LD keeps
+follows the visitor down a 12,863px page), the hero Spanish line above the call line
+that carries the number, and the Spanish in the trust block and the FAQ. The `WebSite` JSON-LD keeps
 `"inLanguage": ["en", "es"]` on purpose — it describes this page, which does carry
 Spanish, and unlike hreflang it does not point at a URL that would 404.
 

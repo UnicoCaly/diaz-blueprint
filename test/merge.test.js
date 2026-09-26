@@ -51,7 +51,7 @@ test('both address inputs sit in the .lc-labeled wrapper the inline prompt ancho
     const labeled = form.match(/<div class="lc-labeled">([\s\S]*?)<\/div>/);
     assert.ok(labeled, 'input is wrapped in .lc-labeled');
     assert.match(labeled[1], /\bname="address"/);
-    assert.match(labeled[1], /<label for="[^"]+">Your address \(street and city\)<\/label>/);
+    assert.match(labeled[1], /<label for="[^"]+">Your property address \(street and city\)<\/label>/);
     // The button comes after the wrapper, so the prompt lands between field and button.
     assert.ok(form.indexOf('</div>') < form.indexOf('<button'), 'button follows the labeled input');
   }
@@ -105,7 +105,7 @@ test('styles.css keeps both the hero block and the bad-address block after the m
   assert.equal((CSS.match(/^\.lc-hero-trust\s*\{/gm) || []).length, 1);
   assert.equal((CSS.match(/^\.lc-form > \.lc-form-msg\s*\{/gm) || []).length, 1);
   assert.equal((CSS.match(/^\.lc-recheck\s*\{/gm) || []).length, 1);
-  assert.match(CSS, /^\.dbp-hero h1\.lc-h1\s*\{/m, 'the 2026-09-25 hero headline rule');
+  assert.match(CSS, /\.lc-hero--compact\s*\{/, 'variant B stays available, unapplied');
   assert.ok(!/^(<<<<<<<|=======|>>>>>>>)/m.test(CSS), 'no conflict markers');
   assert.ok(!/^(<<<<<<<|>>>>>>>)/m.test(APP) && !/^(<<<<<<<|>>>>>>>)/m.test(INDEX), 'no conflict markers');
 });

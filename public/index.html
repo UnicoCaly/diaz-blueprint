@@ -12,11 +12,7 @@
     gtag('js', new Date());
     gtag('config', 'G-V1L46XX826');
   </script>
-  <!-- The hero promises only "likely fits", and the card gives statutory floors per type,
-       not a size read off your lot — so this stops promising "size, type, cost" too
-       (engagement review rec 7). It now carries the honest no, like og and twitter do.
-       150 chars: "Hablamos Español." has to survive Google's ~155-char truncation. -->
-  <meta name="description" content="Free ADU feasibility check for Los Angeles &amp; Orange County. See if a casita is likely on your lot — and hear it plainly if it isn't. Hablamos Español." />
+  <meta name="description" content="Free ADU feasibility check for Los Angeles &amp; Orange County. See what your lot likely allows — size, type, cost. Most answers in seconds. Hablamos Español." />
   <link rel="canonical" href="https://lotcheck.diazblueprint.com/" />
   <!-- SPANISH HELD BACK (2026-09-25). /es/ is built and reviewed for code, but it
        ships only after Margarita reads the Spanish string sheet (audit decision B2).
@@ -26,7 +22,7 @@
        (STRINGS.es, the Spanish rules tables, the lang parameter) is untouched. -->
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0072CE" />
-  <meta property="og:title" content="Can I build a casita back there? — Free ADU Lot Check, LA &amp; Orange County" />
+  <meta property="og:title" content="Lot Check — the casita projects that fail usually fail at the lot" />
   <meta property="og:description" content="Free ADU feasibility check for LA &amp; Orange County. Enter your address and get an honest answer. Most come back in a few seconds. Diaz Blueprint — 35 years, the City of South Gate's top ADU referral." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://lotcheck.diazblueprint.com/" />
@@ -37,7 +33,7 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Lot Check by Diaz Blueprint — a free, honest ADU answer for your lot. Est. 1991." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Can I build a casita back there? — Free ADU Lot Check, LA &amp; Orange County" />
+  <meta name="twitter:title" content="Lot Check — is a casita likely on your lot?" />
   <meta name="twitter:description" content="Free ADU feasibility check for LA &amp; Orange County. Enter your address and get an honest answer. Most come back in a few seconds." />
   <meta name="twitter:image" content="https://lotcheck.diazblueprint.com/assets/og-lotcheck.png" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -95,22 +91,20 @@
     <div class="dbp-hero__inner">
       <div class="lc-hero-grid">
         <div class="lc-hero-copy">
-          <!-- Direct hero (2026-09-25, Carlos: "too busy and dense... straight to the point,
-               then we can break it down as they read further along"). Eight elements and
-               nothing else: the question a homeowner has already said out loud, the hedged
-               answer, the form, the no-email promise, one factual trust line, one Spanish
-               line. The pain, the coverage area and the tool name land in the paragraphs
-               below the form; the casita/ADU gloss is in both places, short here and in
-               full down there, because the reader meets the acronym up here. -->
-          <h1 class="lc-h1">Can I build a casita back there?</h1>
-          <!-- Three jobs in one line: the hedged answer, the honest no in English (it
-               was above the fold only in Spanish), and the casita → ADU gloss where the
-               reader first meets the acronym. The full gloss still runs below the form. -->
-          <p class="dbp-hero__sub">We'll tell you if an ADU — a casita — likely fits. Or if it doesn't.</p>
+          <!-- Form-first hero (2026-09-15, review rec 1): H1, one-line sub, the address form,
+               then the no-email microcopy, one factual trust line, the Spanish line, the full
+               lede and the goal chips. Variant B (Carlos's call): add .lc-hero--compact to
+               section.dbp-hero for a two-line mobile H1. Not applied by default. -->
+          <h1 class="lc-h1-stack"><span>ADU</span> <span>Lot</span> <span>Check</span></h1>
+          <p class="dbp-hero__sub">See if an ADU is likely buildable on your lot. Most answers come back in a few seconds.</p>
 
           <form id="lotcheck-form" class="lc-form">
+            <!-- The placeholder carries no "e.g. " prefix: measured 2026-09-25, the prefixed
+                 string is 252px against 244px of field at 320px and rendered as "...South
+                 Gat" — on the one line that teaches the street-and-city format the fix-it
+                 prompt asks for. The label above it already frames it as an example. -->
             <div class="lc-labeled">
-              <label for="address-input">Your address (street and city)</label>
+              <label for="address-input">Your property address (street and city)</label>
               <input
                 id="address-input"
                 name="address"
@@ -128,30 +122,26 @@
           </form>
 
           <p class="lc-microcopy" id="form-microcopy">
-            Free. No name, no email — just the address. We don't sell your information.
+            Free. Just the address — no name, no email needed to see your result. We don't sell your information.
           </p>
           <!-- CONFIRM BEFORE SHIPPING: the Google review count (8) and rating (5.0) must match the live
                Google Business Profile, and the trust section below says the same count. -->
-          <!-- The separator lives inside the second span so a phone wrap leads line two with it
-               instead of leaving a middot hanging at the end of line one. "in Lynwood" answers
-               the where, which nothing else above the fold does. -->
-          <p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm in Lynwood since 1991</span> <span class="lc-nowrap">· 5.0 stars on Google, 8 reviews</span></p>
-          <!-- The approved Spanish sentence, word for word, plus the phone number — which
-               needs no translation review. With /es/ held back this line and that number are
-               the whole path for a Spanish-dominant visitor, so the number belongs in it.
-               No new Spanish prose ships before Margarita reads the string sheet. -->
-          <p class="dbp-hero__espanol" lang="es">Si su lote no funciona, se lo decimos. La respuesta es gratis. Hablamos&nbsp;Español. <a href="tel:+13235668096">323.566.8096</a>.</p>
-        </div>
+          <p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm since 1991</span> · <span class="lc-nowrap">5.0 stars on Google, 8 reviews</span></p>
+          <p class="dbp-hero__espanol" lang="es">Si su lote no funciona, se lo decimos. La respuesta es gratis. Hablamos&nbsp;Español.</p>
+          <p class="dbp-hero__lede">Before the plans, before the permits, before a dollar is spent — setbacks, space, and the county records decide whether an ADU (a casita) fits. Enter your Los Angeles or Orange County address and check all three, free. If your lot doesn't work, we'll tell you that too.</p>
 
-        <!-- The breakdown starts here: the sequencing story that used to be compressed into
-             the hero lede, now with room to land, and the phone path for anyone who would
-             rather start with a person. On phones this sits between the form and the
-             blueprint sheet, so a 384px drawing never separates the button from the first
-             sentence that explains the page. -->
-        <div class="lc-hero-below">
-          <p class="dbp-hero__lede">Here's how it usually goes. Somebody sketches a casita, somebody prices it, and the money starts moving. Then the lot turns out to be the wrong shape for it.</p>
-          <p class="dbp-hero__lede">Three things decide that: the setbacks, the space actually left in the yard, and what the county has on record. The Lot Check reads all three on any Los Angeles or Orange County lot, free. Most answers come back in a few seconds. It tells you whether an ADU — the legal name for a casita — is likely on yours. If it isn't, it says that too.</p>
-          <p class="lc-hero-call">Prefer to start with a person? Call <a href="tel:+13235668096"><strong>323.566.8096</strong></a>. A real person answers, in English or Spanish.</p>
+          <div class="lc-goalrow" role="group" aria-label="Who would the casita be for?">
+            <p class="lc-goalrow__label">Who would the casita be for? <span class="lc-goalrow__hint">Optional — one tap. It points your results at the right next step.</span></p>
+            <div class="lc-goalrow__chips">
+              <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="family" data-plan-label="CASITA DE MAMÁ">For mom — <span lang="es">los abuelos</span></button>
+              <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="kids" data-plan-label="THE KIDS' CASITA">For my grown kids</button>
+              <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="rental" data-plan-label="RENTAL CASITA">For a renter — help with the mortgage</button>
+              <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="office" data-plan-label="STUDIO · OFFICE">For a home office or studio</button>
+              <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="legacy" data-plan-label="PARA LA FAMILIA">For the next generation</button>
+            </div>
+          </div>
+
+          <p class="lc-hero-call">Prefer to start with a person? Call us: <a href="tel:+13235668096"><strong>323.566.8096</strong></a>. A real person answers, in English or Spanish.</p>
         </div>
 
         <div class="lc-hero-plan" aria-hidden="true">
@@ -263,7 +253,7 @@
       <div class="dbp-grid">
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">1 · Setbacks</h3>
-          <div class="dbp-feature__body">The required distance between a new build and your property lines — for a new ADU, California lets your city require no more than 4 feet at the side and rear. The yard you see and the yard you can build in are different shapes.
+          <div class="dbp-feature__body">The required distance between a new build and your property lines — for a new ADU, California lets your city require no more than 4 feet at the side and rear. The yard you see and the yard you can build in are different shapes. Plenty of projects get sketched, priced, and promised before anyone measures.
             <details class="lc-more"><summary>Worth knowing</summary><p>Converting an existing garage usually doesn't trigger new setbacks — you're staying inside a footprint that already exists.</p></details>
           </div>
         </div>
@@ -288,23 +278,6 @@
     <div class="dbp-section__inner">
       <h2>The reasons rarely change</h2>
       <p class="dbp-section__lede">Margarita has drawn plans for the same streets since 1991, and the story that walks in the door rarely changes. Mom is getting older, and the drive across town keeps getting longer. A grown kid is priced out of the neighborhood they grew up in. The house that raised everyone is one bedroom short. For a lot of families, the answer has been sitting in the backyard the whole time.</p>
-
-      <!-- The goal chips moved out of the hero (2026-09-25). They belong at the head of
-           these four cards, which name the same four people. A visitor who checks from
-           the hero and never scrolls this far still gets asked: app.js clones this row
-           onto the result card when no goal has been picked, so the answer keeps
-           reaching the lead. -->
-      <div class="lc-goalrow" role="group" aria-label="Who would the casita be for?">
-        <p class="lc-goalrow__label">Who would the casita be for? <span class="lc-goalrow__hint">Optional — one tap. It points your results at the right next step.</span></p>
-        <div class="lc-goalrow__chips">
-          <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="family" data-plan-label="CASITA DE MAMÁ">For mom — <span lang="es">los abuelos</span></button>
-          <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="kids" data-plan-label="THE KIDS' CASITA">For my grown kids</button>
-          <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="rental" data-plan-label="RENTAL CASITA">For a renter — help with the mortgage</button>
-          <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="office" data-plan-label="STUDIO · OFFICE">For a home office or studio</button>
-          <button type="button" class="lc-chipbtn" aria-pressed="false" data-goal="legacy" data-plan-label="PARA LA FAMILIA">For the next generation</button>
-        </div>
-      </div>
-
       <div class="dbp-grid lc-grid-4">
         <div class="dbp-feature">
           <h3 class="dbp-feature__title">A place for mom.</h3>
@@ -515,7 +488,7 @@
       <p class="dbp-section__lede">And a likely yes today comes with a next step. Free, usually in seconds, no email — just your address.</p>
       <form class="lc-form lc-form--center lotcheck-form-bottom" data-mirror="lotcheck-form">
         <div class="lc-labeled">
-          <label for="address-input-bottom">Your address (street and city)</label>
+          <label for="address-input-bottom">Your property address (street and city)</label>
           <input id="address-input-bottom" class="dbp-input" type="text" name="address" autocomplete="street-address" placeholder="4321 Tweedy Blvd, South Gate" maxlength="100" required />
         </div>
         <button type="submit" class="dbp-btn dbp-btn--primary">Check My Lot — Free</button>
