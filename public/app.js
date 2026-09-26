@@ -338,28 +338,43 @@
       .catch(() => ({ ok: false }));
   }
 
-  /* ---------- Hero goal chips: one tap, relabels the site-plan casita ---------- */
+  /* ---------- Goal chips: one tap, relabels the site-plan casita ----------
+     The row left the hero on 2026-09-25 and now heads "The reasons rarely change".
+     A visitor who checks straight from the hero may never scroll that far, so
+     render() clones the row onto the result card when no goal has been picked —
+     otherwise the goal stops reaching the lead for exactly the visitors the
+     form-first hero was built to create. Both copies read and write one piece of
+     state (qual.goal) and are redrawn together. */
   const planLabel = document.getElementById('plan-casita-label');
-  document.querySelectorAll('.lc-goalrow .lc-chipbtn').forEach((btn) => {
-    btn.addEventListener('click', function () {
-      const on = btn.classList.contains('lc-chipbtn--on');
-      document.querySelectorAll('.lc-goalrow .lc-chipbtn').forEach((b) => { b.classList.remove('lc-chipbtn--on'); b.setAttribute('aria-pressed', 'false'); });
-      const setLabel = (label) => {
-        if (!planLabel) return;
-        planLabel.textContent = label;
-        planLabel.classList.toggle('plan-label--small', label.length > 8);
-      };
-      if (on) {
-        qual.goal = '';
-        setLabel('CASITA');
-      } else {
-        btn.classList.add('lc-chipbtn--on');
-        btn.setAttribute('aria-pressed', 'true');
-        qual.goal = btn.dataset.goal;
-        setLabel(btn.dataset.planLabel || 'CASITA');
-      }
+
+  function goalChips() {
+    return document.querySelectorAll('.lc-goalrow .lc-chipbtn');
+  }
+
+  function syncGoalChips() {
+    let planText = 'CASITA';
+    goalChips().forEach((b) => {
+      const on = !!qual.goal && b.dataset.goal === qual.goal;
+      b.classList.toggle('lc-chipbtn--on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on && b.dataset.planLabel) planText = b.dataset.planLabel;
     });
-  });
+    if (planLabel) {
+      planLabel.textContent = planText;
+      planLabel.classList.toggle('plan-label--small', planText.length > 8);
+    }
+  }
+
+  function wireGoalChips(root) {
+    root.querySelectorAll('.lc-goalrow .lc-chipbtn').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        // Tapping the chip that is already on clears the answer.
+        qual.goal = btn.classList.contains('lc-chipbtn--on') ? '' : (btn.dataset.goal || '');
+        syncGoalChips();
+      });
+    });
+  }
+  wireGoalChips(document);
 
   /* ---------- Loading-wait owner question (optional, never delays results) ---------- */
   function showOwnerQuestion() {
@@ -491,6 +506,10 @@
       (goalLine ? '<p class="lc-goal-line">' + esc(goalLine) + '</p>' : '') +
       '<p class="lc-verdict-ask">' + tHtml(askId) + '</p>' +
 
+      // Filled after innerHTML with a clone of the page's own goal row, so the
+      // chip copy lives in the markup once, in whichever language the page is.
+      (qual.goal ? '' : '<div class="lc-result-goal"></div>') +
+
       '<div class="lc-timeline" role="group" aria-label="' + esc(t('timeline_label')) + '">' +
       '<span class="lc-timeline__label">' + esc(t('timeline_label')) + '</span>' +
       '<button type="button" class="lc-chipbtn" aria-pressed="false" data-timeline="now">' + esc(t('timeline_now')) + '</button>' +
@@ -541,6 +560,20 @@
   }
 
   function wireResultCard(data) {
+    // The goal row, cloned from the page so no string is written twice. The hint
+    // ("it points your results at the right next step") is dropped: the results
+    // are already on screen by the time this copy is read.
+    const goalSlot = cardEl.querySelector('.lc-result-goal');
+    const goalSource = document.querySelector('.dbp-section .lc-goalrow');
+    if (goalSlot && goalSource) {
+      const clone = goalSource.cloneNode(true);
+      const hint = clone.querySelector('.lc-goalrow__hint');
+      if (hint) hint.remove();
+      goalSlot.appendChild(clone);
+      wireGoalChips(goalSlot);
+      syncGoalChips();
+    }
+
     // "Check a different address": back to the hero form, prefilled, focused.
     const recheck = cardEl.querySelector('.lc-recheck__link');
     if (recheck) {

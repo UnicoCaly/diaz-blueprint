@@ -63,7 +63,9 @@ test('every programmatic scroll to a header-covered target re-measures first', (
 test('the no-JS scroll-margin fallbacks still clear their own header', () => {
   // Measured 2026-09-15 with GA blocked (see the measurements table in the build
   // notes). If a header rule below changes, these numbers have to move with it.
-  const HEADER_PX = { base: 104, mobile: 68 };
+  // Re-measured 2026-09-25 after the tool name went into the header: the phone
+  // header is 70px (the stacked brand is 2px taller than the 44px phone pill).
+  const HEADER_PX = { base: 104, mobile: 70 };
   const read = (css) => {
     const m = css.match(/#results, #pro-lane \{ scroll-margin-top: (?:var\(--lc-header-offset, )?(\d+)px/);
     return m ? Number(m[1]) : null;
@@ -79,11 +81,23 @@ test('the phone header keeps the contact row on one line', () => {
   // Adding "Español" beside the phone pushed brand + contact past the 320px a
   // 360px phone has to spend, wrapping the sticky header to two rows and costing
   // 52px of every phone viewport. Two levers bring it back; both must stay.
-  assert.match(MOBILE, /\.dbp-logo--header \{ height: 32px; \}/, 'the phone logo is the smaller one');
+  assert.match(MOBILE, /\.dbp-logo--header \{ height: 2[0-9]px; \}/, 'the phone logo is a smaller one');
   assert.match(MOBILE, /\.lc-lang-link__long \{ display: none; \}/, 'the long label is off on phones');
   assert.match(MOBILE, /\.lc-lang-link__short \{ display: inline; \}/, 'the short code is on');
   // The pro link is decorative on phones and its old right margin is gone.
   assert.match(MOBILE, /\.lc-pro-link \{ display: none; \}/);
+
+  // 2026-09-25: the tool name moved into the header when it left the H1. Side by
+  // side it re-broke the row (128px logo + 87px label + 141px phone pill = 379px,
+  // against the 280px a 320px phone has), so on phones the brand stacks under a
+  // smaller logo instead of being dropped. Measured one row, 70px, at 320-390.
+  assert.match(MOBILE, /\.dbp-header__brand \{ flex-direction: column;/, 'the phone brand stacks');
+  assert.match(MOBILE, /\.dbp-logo--header \{ height: 26px; \}/, 'the stacked phone logo is the smaller one');
+  assert.match(MOBILE, /\.dbp-header__product \{ font-size: 10\.5px;/, 'and the label is sized for that row');
+  assert.ok(
+    !/\.dbp-header__product[^{]*\{[^}]*display:\s*none/.test(MOBILE),
+    'the tool name must not be hidden on phones — that is the traffic it is for'
+  );
   assert.ok(
     !/\.lc-pro-link \{[^}]*margin-right/.test(CSS),
     'the pro link no longer reserves 14px the contact row cannot spare'

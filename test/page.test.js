@@ -1,10 +1,11 @@
 /**
  * Static checks on the landing page markup. Run with:  node --test
  *
- * These guard the 2026-09-15 form-first hero and copy changes without a browser:
- * the hero order (form right under the sub), the accessible wiring the move must
- * not break, the "about two minutes" claim staying gone, the address labels, the
- * JSON-LD staying valid, and the outward-voice rules on the page text.
+ * These guard the 2026-09-15 form-first hero and the 2026-09-25 direct hero without
+ * a browser: the hero order and what is NOT in it any more, the accessible wiring the
+ * move must not break, where the displaced copy landed, the "about two minutes" claim
+ * staying gone, the address labels, the JSON-LD staying valid, the Spanish holdback,
+ * and the outward-voice rules on the page text.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,6 +14,7 @@ import { readFileSync } from 'node:fs';
 const INDEX = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const NOT_FOUND = readFileSync(new URL('../public/404.html', import.meta.url), 'utf8');
 const CSS = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+const APP = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 
 const stripComments = (html) => html.replace(/<!--[\s\S]*?-->/g, '');
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ');
@@ -46,49 +48,128 @@ function metaContent(html, attr, name) {
 // A duration claim in minutes ("about two minutes", "2 minutes", "2-minute").
 const MINUTES_CLAIM = /\b(?:one|two|three|five|ten|a couple of|\d+)[\s-]*min(?:ute)?s?\b/i;
 
-test('hero is form-first: H1, sub, form, microcopy, trust line, Spanish line, lede, goal chips', () => {
+// The copy column above the fold: <div class="lc-hero-copy"> up to the block that
+// starts the breakdown. Everything in between is what a visitor sees first.
+function heroCopyHtml() {
   const hero = heroHtml();
+  const start = hero.indexOf('<div class="lc-hero-copy">');
+  const end = hero.indexOf('<div class="lc-hero-below">');
+  assert.ok(start >= 0 && end > start, 'hero keeps a copy column followed by the breakdown block');
+  return hero.slice(start, end);
+}
+
+test('the hero is eight elements: question, answer, label, input, button, promise, trust, Spanish', () => {
+  const copy = heroCopyHtml();
   const order = [
-    ['H1', '<h1 class="lc-h1-stack"'],
+    ['H1', '<h1 class="lc-h1">'],
     ['sub', 'class="dbp-hero__sub"'],
-    ['form', '<form id="lotcheck-form"'],
+    ['label', '<label for="address-input">'],
+    ['input', 'id="address-input"'],
+    ['button', 'id="check-btn"'],
     ['microcopy', 'id="form-microcopy"'],
     ['trust line', 'class="lc-hero-trust"'],
     ['Spanish line', 'class="dbp-hero__espanol"'],
-    ['lede', 'class="dbp-hero__lede"'],
-    ['goal chips', 'class="lc-goalrow"'],
   ];
   let last = -1;
   for (const [label, needle] of order) {
-    const at = hero.indexOf(needle);
+    const at = copy.indexOf(needle);
     assert.ok(at >= 0, `hero must contain the ${label}`);
-    assert.equal(hero.indexOf(needle, at + 1), -1, `hero must contain exactly one ${label}`);
+    assert.equal(copy.indexOf(needle, at + 1), -1, `hero must contain exactly one ${label}`);
     assert.ok(at > last, `${label} is out of order in the hero`);
     last = at;
   }
+  // Carlos, 2026-09-25: "too busy and dense... straight to the point." Nothing may
+  // be added back between the Spanish line and the end of the copy column.
+  const tail = copy.slice(copy.indexOf('</p>', copy.indexOf('class="dbp-hero__espanol"')) + 4);
+  assert.equal(tail.replace(/<\/div>/g, '').trim(), '', `hero copy column has extra content: ${tail.trim().slice(0, 80)}`);
 });
 
-test('the H1 keeps its wording and three-word stack (variant A)', () => {
-  assert.match(INDEX, /<h1 class="lc-h1-stack"><span>ADU<\/span> <span>Lot<\/span> <span>Check<\/span><\/h1>/);
+test('the H1 is the homeowner question, and the stacked product-name title is gone', () => {
+  assert.match(INDEX, /<h1 class="lc-h1">Can I build a casita back there\?<\/h1>/);
   assert.equal((stripComments(INDEX).match(/<h1\b/g) || []).length, 1, 'exactly one H1');
+  // "casita" is the word the family uses, and it has to be in the first seven words.
+  const words = 'Can I build a casita back there?'.split(' ');
+  assert.ok(words.slice(0, 7).includes('casita'));
 });
 
-test('variant B compact title is opt-in: styled in CSS, not applied in the markup', () => {
-  assert.match(CSS, /\.lc-hero--compact h1\.lc-h1-stack\s*\{/, 'CSS must define the compact title');
-  assert.ok(!/class="[^"]*\blc-hero--compact\b/.test(stripComments(INDEX)), 'compact class must not be applied by default');
+test('the retired stacked-title treatment leaves nothing behind in the markup or the CSS', () => {
+  for (const [name, text] of [['index.html', INDEX], ['styles.css', CSS]]) {
+    assert.ok(!text.includes('lc-h1-stack'), `${name} still references .lc-h1-stack`);
+    assert.ok(!text.includes('lc-hero--compact'), `${name} still references .lc-hero--compact`);
+  }
+  assert.match(CSS, /\.dbp-hero h1\.lc-h1 \{/, 'the question headline is styled');
+});
+
+test('what left the hero landed below it, once, and nothing was lost', () => {
+  const hero = heroHtml();
+  const below = hero.slice(hero.indexOf('<div class="lc-hero-below">'));
+  const lede = pageText(below.match(/<p class="dbp-hero__lede">[\s\S]*?<\/p>/)[0]);
+
+  // The pain beat Carlos asked for, one scroll down, where it has room.
+  assert.match(lede, /Somebody sketches a casita, somebody prices it, and the money starts moving/);
+  // The four things the hero gave up all land here.
+  assert.match(lede, /Los Angeles or Orange County/, 'the coverage area');
+  assert.match(lede, /The Lot Check/, 'the tool name');
+  assert.match(lede, /an ADU — the legal name for a casita —/, 'the casita/ADU gloss');
+  assert.match(lede, /most answers come back in a few seconds/, 'the approved hedged time wording');
+  // And the honest no survives the move.
+  assert.match(lede, /If it isn't, it says that too\./);
+
+  // One lede on the page, and one call line in the hero — .lc-hero-call is also
+  // the class on the bottom CTA's own call line, which this change does not touch.
+  assert.equal((stripComments(INDEX).match(/class="dbp-hero__lede"/g) || []).length, 1);
+  assert.equal((hero.match(/class="lc-hero-call"/g) || []).length, 1);
+  assert.match(below, /Prefer to start with a person\? Call <a href="tel:\+13235668096">/);
+});
+
+test('the goal chips left the hero for the head of "The reasons rarely change"', () => {
+  const html = stripComments(INDEX);
+  assert.equal((html.match(/class="lc-goalrow"/g) || []).length, 1, 'exactly one goal row in the markup');
+  const heroEnd = html.indexOf('</section>', html.indexOf('<section class="dbp-hero"'));
+  assert.ok(html.indexOf('class="lc-goalrow"') > heroEnd, 'the goal row is out of the hero section');
+  const reasons = html.indexOf('<h2>The reasons rarely change</h2>');
+  const cards = html.indexOf('<div class="dbp-grid lc-grid-4">');
+  const chips = html.indexOf('class="lc-goalrow"');
+  assert.ok(reasons < chips && chips < cards, 'the chips head the four reason cards');
+  // A hero-first checker never scrolls this far, so the result card clones the row.
+  assert.match(APP, /cardEl\.querySelector\('\.lc-result-goal'\)/);
+  assert.match(APP, /document\.querySelector\('\.dbp-section \.lc-goalrow'\)/);
+  assert.match(APP, /goalSlot\.appendChild\(clone\)/);
+  assert.match(APP, /wireGoalChips\(goalSlot\)/);
+});
+
+test('the header carries the tool name now that the H1 does not', () => {
+  assert.match(INDEX, /<span class="dbp-header__product">Lot Check<\/span>/);
+  assert.match(CSS, /\.dbp-header__product \{/);
+  // It must survive the phone header collapse — that is the traffic it is for.
+  const mobile = CSS.slice(CSS.indexOf('@media (max-width: 760px)'), CSS.indexOf('@media (min-width: 761px)'));
+  assert.ok(!/\.dbp-header__product[^{]*\{[^}]*display:\s*none/.test(mobile), 'the header product label stays on phones');
+});
+
+test('the share titles carry the new H1 plus the geography the H1 gave up', () => {
+  const expected = 'Can I build a casita back there? — Free ADU Lot Check, LA & Orange County';
+  assert.equal(metaContent(INDEX, 'property', 'og:title'), expected);
+  assert.equal(metaContent(INDEX, 'name', 'twitter:title'), expected);
+  // <title> and the meta description already carried both terms and are unchanged.
+  assert.match(INDEX, /<title>Free ADU Lot Check — Los Angeles &amp; Orange County \| Diaz Blueprint<\/title>/);
+  assert.match(metaContent(INDEX, 'name', 'description'), /Los Angeles & Orange County/);
 });
 
 test('hero input stays described by the microcopy, which exists once', () => {
   assert.match(INDEX, /id="address-input"[\s\S]*?aria-describedby="form-microcopy"/);
   assert.equal((INDEX.match(/id="form-microcopy"/g) || []).length, 1);
-  assert.match(heroHtml(), /no name, no email needed to see your result/);
+  // The strongest line on the page stays at the button.
+  const micro = pageText(INDEX.match(/<p class="lc-microcopy" id="form-microcopy">[\s\S]*?<\/p>/)[0]).trim();
+  assert.equal(micro, "Free. No name, no email — just the address. We don't sell your information.");
+  const copy = heroCopyHtml();
+  assert.ok(copy.indexOf('id="check-btn"') < copy.indexOf('id="form-microcopy"'), 'the promise sits under the button');
 });
 
-test('both address inputs are labeled "Your property address (street and city)"', () => {
+test('both address inputs are labeled "Your address (street and city)"', () => {
   for (const id of ['address-input', 'address-input-bottom']) {
     const m = INDEX.match(new RegExp(`<label for="${id}">([^<]*)</label>`));
     assert.ok(m, `label for #${id} must exist`);
-    assert.equal(m[1], 'Your property address (street and city)');
+    assert.equal(m[1], 'Your address (street and city)');
     assert.match(INDEX, new RegExp(`<input[\\s\\S]*?id="${id}"`), `#${id} must exist`);
   }
 });
@@ -184,5 +265,31 @@ test('page copy passes the outward voice rules', () => {
     for (const w of AVOID) assert.ok(!text.includes(w), `${name} uses AVOID word "${w}"`);
     assert.ok(!text.includes('!'), `${name}: no exclamation marks in page text`);
     assert.ok(text.includes('323.566.8096'), `${name}: carries the phone number`);
+  }
+});
+
+test('the hero still signals Spanish, and it is the reviewed sentence plus a phone number', () => {
+  // The phone number is a tel: link inside the sentence, so close the gap pageText
+  // leaves where the tag was before comparing.
+  const line = pageText(INDEX.match(/<p class="dbp-hero__espanol"[^>]*>[\s\S]*?<\/p>/)[0])
+    .replace(/\s+([.,])/g, '$1')
+    .trim();
+  // Word for word the string Carlos's reviewers approved on the branch, with only
+  // the phone number appended — a number needs no translation review, and with
+  // /es/ held this line is the whole Spanish path.
+  assert.equal(line, 'Si su lote no funciona, se lo decimos. La respuesta es gratis. Hablamos Español. 323.566.8096.');
+  assert.match(INDEX, /<p class="dbp-hero__espanol" lang="es">/, 'the line is marked as Spanish');
+  assert.match(INDEX, /class="dbp-hero__espanol"[^>]*>[\s\S]*?<a href="tel:\+13235668096">/, 'the number is callable');
+});
+
+test('"architect-educated" stays exactly where it was — Margarita, never the firm', () => {
+  // Carlos, 2026-09-25: the wording stays. It was never hero copy and does not
+  // become hero copy; the firm draws plans and is never called architectural.
+  assert.equal((INDEX.match(/architect-educated/g) || []).length, 3, 'trust block, FAQ, and the FAQ JSON-LD twin');
+  const hero = heroHtml();
+  assert.ok(!hero.includes('architect'), 'no credential beside the CTA');
+  for (const m of INDEX.matchAll(/architect-educated/g)) {
+    const around = INDEX.slice(Math.max(0, m.index - 220), m.index);
+    assert.match(around, /Margarita/, 'architect-educated always describes Margarita');
   }
 });
