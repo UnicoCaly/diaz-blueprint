@@ -182,8 +182,11 @@ test('trust line is plain fact and its review count matches the trust section', 
   const hero = heroHtml();
   const trust = pageText(hero.match(/<p class="lc-hero-trust">[\s\S]*?<\/p>/)[0]).trim();
   assert.equal(trust, 'Family drafting firm since 1991 · 5.0 stars on Google, 8 reviews');
-  // Both halves stay unbreakable, so neither fact splits across a phone line.
-  assert.match(INDEX, /<span class="lc-nowrap">Family drafting firm since 1991<\/span> · <span class="lc-nowrap">5\.0 stars on Google, 8 reviews<\/span>/);
+  // Both halves stay unbreakable, so neither fact splits across a phone line, and the
+  // separator lives inside the second span: with it outside, every phone wrap left a
+  // hanging "·" at the end of line one. Rendered text is identical either way.
+  assert.match(INDEX, /<span class="lc-nowrap">· 5\.0 stars on Google, 8 reviews<\/span>/);
+  assert.ok(!/since 1991<\/span> · <span/.test(INDEX), 'no separator stranded between the spans');
   const heroCount = trust.match(/(\d+) reviews/)[1];
   const sectionCount = INDEX.match(/<strong>5\.0 stars on Google, (\d+) reviews\.<\/strong>/);
   assert.ok(sectionCount, 'trust section keeps its review bullet');
