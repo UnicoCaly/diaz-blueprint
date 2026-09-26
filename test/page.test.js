@@ -103,7 +103,13 @@ test('the retired stacked-title treatment leaves nothing behind in the markup or
 test('what left the hero landed below it, once, and nothing was lost', () => {
   const hero = heroHtml();
   const below = hero.slice(hero.indexOf('<div class="lc-hero-below">'));
-  const lede = pageText(below.match(/<p class="dbp-hero__lede">[\s\S]*?<\/p>/)[0]);
+  const paras = [...below.matchAll(/<p class="dbp-hero__lede">[\s\S]*?<\/p>/g)].map((m) => pageText(m[0]));
+  // Carlos asked for less density: the breakdown is two short blocks, not one
+  // ten-line slab directly under the button.
+  assert.equal(paras.length, 2, 'the breakdown reads as two paragraphs');
+  const lede = paras.join(' ');
+  assert.match(paras[0], /^\s*Here's how it usually goes\./, 'the pain beat opens, on its own');
+  assert.ok(!/Los Angeles/.test(paras[0]), 'the first block stays the story, not the mechanics');
 
   // The pain beat Carlos asked for, one scroll down, where it has room.
   assert.match(lede, /Somebody sketches a casita, somebody prices it, and the money starts moving/);
@@ -111,13 +117,17 @@ test('what left the hero landed below it, once, and nothing was lost', () => {
   assert.match(lede, /Los Angeles or Orange County/, 'the coverage area');
   assert.match(lede, /The Lot Check/, 'the tool name');
   assert.match(lede, /an ADU — the legal name for a casita —/, 'the casita/ADU gloss');
-  assert.match(lede, /most answers come back in a few seconds/, 'the approved hedged time wording');
+  assert.match(lede, /most answers come back in a few seconds/i, 'the approved hedged time wording');
+  // The 22-word, three-comma sentence was split in two; the hedge keeps its own
+  // sentence so the "seconds" sweep still sees "Most" beside it.
+  assert.match(lede, /Orange County lot, free\. Most answers come back in a few seconds\./);
+  assert.ok(!/lot, free, and most answers/.test(lede), 'the three-job sentence is gone');
   // And the honest no survives the move.
   assert.match(lede, /If it isn't, it says that too\./);
 
   // One lede on the page, and one call line in the hero — .lc-hero-call is also
   // the class on the bottom CTA's own call line, which this change does not touch.
-  assert.equal((stripComments(INDEX).match(/class="dbp-hero__lede"/g) || []).length, 1);
+  assert.equal((stripComments(INDEX).match(/class="dbp-hero__lede"/g) || []).length, 2);
   assert.equal((hero.match(/class="lc-hero-call"/g) || []).length, 1);
   assert.match(below, /Prefer to start with a person\? Call <a href="tel:\+13235668096">/);
 });
@@ -177,7 +187,11 @@ test('both address inputs are labeled "Your address (street and city)"', () => {
 test('trust line is plain fact and its review count matches the trust section', () => {
   const hero = heroHtml();
   const trust = pageText(hero.match(/<p class="lc-hero-trust">[\s\S]*?<\/p>/)[0]).trim();
-  assert.equal(trust, 'Family drafting firm since 1991 · 5.0 stars on Google, 8 reviews');
+  assert.equal(trust, 'Family drafting firm in Lynwood since 1991 · 5.0 stars on Google, 8 reviews');
+  // The separator lives inside the second nowrap span. On every phone this line
+  // wraps, and with the middot outside it, line one ended on a hanging "·".
+  assert.match(INDEX, /<span class="lc-nowrap">· 5\.0 stars on Google, 8 reviews<\/span>/);
+  assert.ok(!/since 1991<\/span> · <span/.test(INDEX), 'no separator stranded between the spans');
   const heroCount = trust.match(/(\d+) reviews/)[1];
   const sectionCount = INDEX.match(/<strong>5\.0 stars on Google, (\d+) reviews\.<\/strong>/);
   assert.ok(sectionCount, 'trust section keeps its review bullet');
@@ -292,4 +306,94 @@ test('"architect-educated" stays exactly where it was — Margarita, never the f
     const around = INDEX.slice(Math.max(0, m.index - 220), m.index);
     assert.match(around, /Margarita/, 'architect-educated always describes Margarita');
   }
+});
+
+test('the hero sub carries the honest no in English and bridges casita to ADU', () => {
+  // The honest no is what this page won its tournament on, and above the fold it
+  // existed only in the Spanish line — an English reader got a page that promised
+  // an answer while a Spanish reader got one that promised an honest answer. The
+  // H1 says "casita" and the sub says "ADU", so the gloss belongs where the reader
+  // first meets the acronym, not eight lines into the paragraph below the button.
+  const sub = pageText(INDEX.match(/<p class="dbp-hero__sub">[\s\S]*?<\/p>/)[0]).trim();
+  assert.equal(sub, "We'll tell you if an ADU — a casita — likely fits. Or if it doesn't.");
+  assert.match(sub, /likely/, 'the feasibility hedge stays in the sub');
+  const copy = heroCopyHtml();
+  assert.ok(copy.indexOf('<h1') < copy.indexOf('dbp-hero__sub'), 'the answer follows the question');
+});
+
+test('the header keeps the persistent Spanish signal the live page has today', () => {
+  // The branch replaced "Hablamos Español" with the Español/ES switch, and the
+  // holdback removed the switch — which would have shipped a deploy that takes the
+  // Spanish signal OFF the one surface that follows the visitor down a 12,863px
+  // page, in the same deploy that holds /es/ back. It is the approved phrase, so
+  // there is no new Spanish prose in it for Margarita to review.
+  assert.match(INDEX, /<span class="dbp-header__espanol" lang="es">Hablamos Español<\/span>/);
+  const header = INDEX.slice(INDEX.indexOf('<header'), INDEX.indexOf('</header>'));
+  assert.match(header, /dbp-header__espanol/, 'it is in the sticky header, not the hero');
+  // It cannot ride the contact row at 320px (measured: 25px of slack, ~80px of
+  // phrase), so the phone contact block stacks instead of dropping the phrase.
+  const mobile = CSS.slice(CSS.indexOf('@media (max-width: 760px)'), CSS.indexOf('@media (min-width: 761px)'));
+  assert.match(mobile, /\.dbp-header__contact \{ flex-direction: column;/, 'the phone contact side stacks');
+  assert.ok(
+    !/\.dbp-header__espanol[^{]*\{[^}]*display:\s*none/.test(CSS),
+    'the Spanish phrase is never hidden at any width'
+  );
+});
+
+test('the address placeholder fits the narrowest phone field', () => {
+  // At 320px the field has 244px of inner width and "e.g. 4321 Tweedy Blvd, South
+  // Gate" measured 252px in the page font, so it rendered as "...South Gat" — on
+  // the one line that teaches the street-and-city format the fix-it prompt asks
+  // for. Without the prefix it measures 221px and clears every phone size.
+  const inputs = [...INDEX.matchAll(/<input[^>]*name="address"[^>]*>/gs)];
+  assert.equal(inputs.length, 2);
+  for (const [tag] of inputs) {
+    assert.match(tag, /placeholder="4321 Tweedy Blvd, South Gate"/, `placeholder regressed: ${tag.slice(0, 70)}`);
+    assert.ok(!/placeholder="e\.g\./.test(tag), 'the e.g. prefix is what did not fit');
+  }
+  // The label above the field still frames it as an example.
+  assert.match(INDEX, /<label for="address-input">Your address \(street and city\)<\/label>/);
+});
+
+test('the sequencing image is made once, in the hero paragraph', () => {
+  // It was in three places: the hero paragraph, the section lede ("usually after
+  // money was already spent") and feature card 1 ("Plenty of projects get
+  // sketched, priced, and promised before anyone measures"). Shipping the same
+  // image three times is the opposite of what Carlos asked for.
+  const text = pageText(INDEX);
+  assert.ok(!/Plenty of projects get sketched/.test(text), 'feature card 1 gave the image back');
+  assert.equal((text.match(/somebody prices it/g) || []).length, 1);
+  // The card keeps its own point, which is the measurement, not the sequence.
+  assert.match(text, /The yard you see and the yard you can build in are different shapes\./);
+});
+
+test('the result card only opens a goal slot when this page has a row to clone', () => {
+  // render() used to emit <div class="lc-result-goal"> whenever no goal was picked,
+  // but wireResultCard only fills it from '.dbp-section .lc-goalrow'. On a page that
+  // keeps its goal row somewhere else — /es/ still has it inside the hero — the slot
+  // stayed empty and rendered as a stray 18px gap in the card.
+  assert.match(APP, /const goalSource = document\.querySelector\('\.dbp-section \.lc-goalrow'\);/);
+  assert.match(APP, /\(!qual\.goal && goalSource \? '<div class="lc-result-goal"><\/div>' : ''\)/);
+  assert.equal((APP.match(/document\.querySelector\('\.dbp-section \.lc-goalrow'\)/g) || []).length, 1,
+    'the source is looked up once, at module scope');
+  // cloneNode copies role="group" and its aria-label, which would put two groups
+  // with the same accessible name in the tree. The visible label still reads the
+  // question, in whatever language the page is, so no new string is needed.
+  assert.match(APP, /clone\.removeAttribute\('role'\)/);
+  assert.match(APP, /clone\.removeAttribute\('aria-label'\)/);
+});
+
+test('the tablet band caps the headline and the header that sits over it', () => {
+  // 761-1080 is two columns but the copy column is only ~355-480px wide, so the
+  // headline ran three lines at its 52px maximum and left ~300px of dead column
+  // beside it. Measured 2026-09-25 after the cap: two lines at 768, 800, 900,
+  // 1000 and 1080, and the blueprint sheet rises from y=426 to y=390 at 768.
+  const band = CSS.slice(CSS.indexOf('@media (min-width: 761px) and (max-width: 1080px)'));
+  assert.match(band.slice(0, 700), /\.dbp-hero h1\.lc-h1 \{ font-size: clamp\(34px, 4\.8vw, 44px\); \}/);
+  // Restoring "Hablamos Español" widened the contact block by 101px and wrapped the
+  // sticky header to two rows (104px -> 159px) from 761px to 839px. The 36px logo
+  // and the tighter gaps put it back to one row, measured at 761-900.
+  const tablet = CSS.slice(CSS.indexOf('@media (min-width: 761px) and (max-width: 900px)'));
+  assert.match(tablet.slice(0, 400), /\.dbp-logo--header \{ height: 36px; \}/);
+  assert.match(tablet.slice(0, 400), /\.dbp-header__brand \{ gap: 8px; \}/);
 });

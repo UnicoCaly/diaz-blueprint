@@ -27,6 +27,15 @@ test('Spanish is held back cleanly: no link on this page can reach /es/', () => 
   assert.match(INDEX, /<link rel="canonical" href="https:\/\/lotcheck\.diazblueprint\.com\/" \/>/);
   assert.ok(!SITEMAP.includes('/es/'), 'the sitemap does not list a page that is not deployed');
   assert.ok(!existsSync(new URL('../public/es/index.html', import.meta.url)), '/es/ is not in this build');
+
+  // DELIBERATE EXCEPTION, recorded so the next reader does not file it as an
+  // oversight: the WebSite JSON-LD keeps "inLanguage": ["en", "es"]. It predates
+  // the Spanish page (it is on main), and it is true of THIS page, which carries
+  // Spanish in the header, the hero line, the trust block and the FAQ. It promises
+  // a bilingual site, not a second URL, so unlike hreflang and og:locale:alternate
+  // it does not point at anything that 404s.
+  assert.match(INDEX, /"inLanguage": \[\s*"en",\s*"es"\s*\]/);
+  assert.match(INDEX, /<span class="dbp-header__espanol" lang="es">/, 'and the page does speak Spanish');
 });
 
 test('the i18n plumbing is untouched, so restoring /es/ is a revert', () => {
@@ -35,4 +44,11 @@ test('the i18n plumbing is untouched, so restoring /es/ is a revert', () => {
   assert.match(APP, /document\.documentElement\.getAttribute\('lang'\)/);
   assert.match(APP, /JSON\.stringify\(\{ address: address, lang: LANG \}\)/);
   assert.match(CSS, /\.lc-lang-link \{/, 'the language-switch CSS waits for the page to come back');
+  // These two came out of test/layout.test.js, where they read as levers keeping the
+  // phone contact row on one line. The element they style is off the page, so they
+  // guard shelved CSS now — which is this file's whole job. Both come back with the
+  // switch when the holdback is reverted.
+  const MOBILE = CSS.slice(CSS.indexOf('@media (max-width: 760px)'), CSS.indexOf('@media (min-width: 761px)'));
+  assert.match(MOBILE, /\.lc-lang-link__long \{ display: none; \}/, 'the long label rule waits too');
+  assert.match(MOBILE, /\.lc-lang-link__short \{ display: inline; \}/, 'and so does the short code');
 });

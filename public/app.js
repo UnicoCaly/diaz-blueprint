@@ -346,6 +346,11 @@
      form-first hero was built to create. Both copies read and write one piece of
      state (qual.goal) and are redrawn together. */
   const planLabel = document.getElementById('plan-casita-label');
+  // The page's own goal row, and the only source the result card clones from. A page
+  // that keeps the row somewhere else (the Spanish page still has it inside the hero)
+  // resolves this to null, and the card then renders no slot at all rather than an
+  // empty div with margins on it.
+  const goalSource = document.querySelector('.dbp-section .lc-goalrow');
 
   function goalChips() {
     return document.querySelectorAll('.lc-goalrow .lc-chipbtn');
@@ -508,7 +513,9 @@
 
       // Filled after innerHTML with a clone of the page's own goal row, so the
       // chip copy lives in the markup once, in whichever language the page is.
-      (qual.goal ? '' : '<div class="lc-result-goal"></div>') +
+      // No source on this page means no slot — an empty .lc-result-goal would be a
+      // stray 18px gap in the card.
+      (!qual.goal && goalSource ? '<div class="lc-result-goal"></div>' : '') +
 
       '<div class="lc-timeline" role="group" aria-label="' + esc(t('timeline_label')) + '">' +
       '<span class="lc-timeline__label">' + esc(t('timeline_label')) + '</span>' +
@@ -564,11 +571,16 @@
     // ("it points your results at the right next step") is dropped: the results
     // are already on screen by the time this copy is read.
     const goalSlot = cardEl.querySelector('.lc-result-goal');
-    const goalSource = document.querySelector('.dbp-section .lc-goalrow');
     if (goalSlot && goalSource) {
       const clone = goalSource.cloneNode(true);
       const hint = clone.querySelector('.lc-goalrow__hint');
       if (hint) hint.remove();
+      // cloneNode copies role="group" and its aria-label, which would put two groups
+      // with the same accessible name in the tree. Drop them: the visible
+      // .lc-goalrow__label still reads the question, in whatever language the page is,
+      // so this needs no new string and nothing for the Spanish review to approve.
+      clone.removeAttribute('role');
+      clone.removeAttribute('aria-label');
       goalSlot.appendChild(clone);
       wireGoalChips(goalSlot);
       syncGoalChips();

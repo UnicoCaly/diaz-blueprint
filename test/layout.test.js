@@ -64,8 +64,12 @@ test('the no-JS scroll-margin fallbacks still clear their own header', () => {
   // Measured 2026-09-15 with GA blocked (see the measurements table in the build
   // notes). If a header rule below changes, these numbers have to move with it.
   // Re-measured 2026-09-25 after the tool name went into the header: the phone
-  // header is 70px (the stacked brand is 2px taller than the 44px phone pill).
-  const HEADER_PX = { base: 104, mobile: 70 };
+  // header was 70px (the stacked brand is 2px taller than the 44px phone pill).
+  // Re-measured again the same day after "Hablamos Español" came back: the phone
+  // contact side stacks the phrase under the number, so the header is 82px at
+  // 320, 360, 375 and 390. The 761-900 band measures 91px and the base 104px,
+  // both under the 104px base fallback.
+  const HEADER_PX = { base: 104, mobile: 82 };
   const read = (css) => {
     const m = css.match(/#results, #pro-lane \{ scroll-margin-top: (?:var\(--lc-header-offset, )?(\d+)px/);
     return m ? Number(m[1]) : null;
@@ -80,10 +84,11 @@ test('the no-JS scroll-margin fallbacks still clear their own header', () => {
 test('the phone header keeps the contact row on one line', () => {
   // Adding "Español" beside the phone pushed brand + contact past the 320px a
   // 360px phone has to spend, wrapping the sticky header to two rows and costing
-  // 52px of every phone viewport. Two levers bring it back; both must stay.
+  // 52px of every phone viewport. The levers that keep it to one row today are
+  // the 26px logo with the brand stacked under it, and the dropped pro link —
+  // not the language switch's two labels, which the holdback took off the page
+  // (test/es-holdback.test.js guards that shelved CSS now).
   assert.match(MOBILE, /\.dbp-logo--header \{ height: 2[0-9]px; \}/, 'the phone logo is a smaller one');
-  assert.match(MOBILE, /\.lc-lang-link__long \{ display: none; \}/, 'the long label is off on phones');
-  assert.match(MOBILE, /\.lc-lang-link__short \{ display: inline; \}/, 'the short code is on');
   // The pro link is decorative on phones and its old right margin is gone.
   assert.match(MOBILE, /\.lc-pro-link \{ display: none; \}/);
 
@@ -124,4 +129,19 @@ test('the result card recovery link is a 44px tap target', () => {
   const rule = CSS.slice(CSS.indexOf('.lc-recheck__link {'));
   assert.match(rule.slice(0, 260), /min-height: 44px/);
   assert.match(rule.slice(0, 260), /display: inline-flex/, 'padding alone would move the card top');
+});
+
+test('the restored Spanish phrase stacks instead of re-wrapping the phone header', () => {
+  // Measured 2026-09-25 at 320px: the row has 280px, the stacked brand takes 104px
+  // and the phone pill 141px, leaving 25px — and "Hablamos Español" is ~80px even
+  // at 10.5px. Side by side it would wrap the header to two rows again, which is
+  // the exact regression the September review fixed. Stacking the contact side
+  // puts the phrase under the number for 12px, and the header measures 82px.
+  assert.match(MOBILE, /\.dbp-header__contact \{ flex-direction: column; align-items: flex-end; gap: 0; \}/);
+  assert.match(MOBILE, /\.dbp-header__espanol \{ font-size: 10\.5px;/, 'sized for the stacked row');
+  // 761-839 wrapped the desktop header the same way (104px -> 159px) until the
+  // tablet band shrank the logo. Measured one row, 91px, at 761-900.
+  const TABLET = block('@media (min-width: 761px) and (max-width: 900px)', '@media (min-width: 761px) and (max-width: 1080px)');
+  assert.match(TABLET, /\.dbp-logo--header \{ height: 36px; \}/);
+  assert.match(TABLET, /\.dbp-header__contact \{ gap: 10px; \}/);
 });

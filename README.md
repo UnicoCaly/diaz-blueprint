@@ -52,8 +52,28 @@ Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the d
 merge now and for `/es/` to wait until Margarita has read the Spanish string sheet, which
 B2 requires. The single commit "Hold /es/ back until Margarita reviews the Spanish" removes
 `public/es/index.html`, the header Español/ES link, the hreflang alternates, the
-`og:locale:alternate`, the `/es/` sitemap entry and `test/es.test.js`. Restoring the
-Spanish page is `git revert` of that one commit — nothing else has to be rebuilt.
+`og:locale:alternate`, the `/es/` sitemap entry and `test/es.test.js`.
+
+**Reverting that commit restores the code, but it does not restore a shippable page.**
+The revert applies cleanly and the suite goes green at 131/131 — and no test catches
+any of the three things that are still wrong, so green is not the signal here:
+
+1. `public/es/index.html` still opens with `<h1 class="lc-h1-stack">`, and the hero
+   commit deleted every `.lc-h1-stack` rule from `styles.css`. The Spanish headline
+   comes back as an unstyled default `<h1>`.
+2. `/es/` comes back with the hero order Carlos rejected on 2026-09-25 — the lede and
+   the goal chips still inside the hero, the product-name headline, the long label.
+3. `/es/` keeps its one `.lc-goalrow` inside `<section class="dbp-hero">`, so
+   `document.querySelector('.dbp-section .lc-goalrow')` finds nothing and the result
+   card's goal-capture clone silently does not render. (It is a clean no-op now
+   rather than an empty div with margins, but the capture is still missing.)
+
+So `/es/` needs the new direct hero in Spanish before it can deploy: a Spanish H1 in
+place of the stacked one, the shortened label, the tightened microcopy, the lede split
+in two below the form, the goal row moved into "Las razones casi no cambian", the
+placeholder without its `ej.` prefix, and `Hablamos Español` in the header. That is new
+Spanish prose, which is exactly what Margarita's review is for — so it belongs in the
+same pass as the review, not as separate debt.
 
 Everything the Spanish page runs on is still here and untouched: `STRINGS.es` in
 `public/app.js`, the Spanish rules tables in `shared/rules.js`, the `lang` parameter on
@@ -61,9 +81,16 @@ Everything the Spanish page runs on is still here and untouched: `STRINGS.es` in
 CSS. `test/strings.test.js` still holds `STRINGS.es` to the Spanish voice rules, so the
 reviewed strings cannot drift while the page is on the shelf.
 
-When it ships: nothing redirects by browser language — a visitor switches with the header
-link ("Español" / "English"), which stays visible on phones. Both pages carry the same
-three hreflang alternates (en, es, x-default → English) and both are in
+What ships today is English only, with the Spanish signal carried by three things that
+are on the page right now: `Hablamos Español` in the sticky header (the one surface that
+follows the visitor down a 12,863px page), the hero Spanish line with the phone number
+on it, and the Spanish in the trust block and the FAQ. The `WebSite` JSON-LD keeps
+`"inLanguage": ["en", "es"]` on purpose — it describes this page, which does carry
+Spanish, and unlike hreflang it does not point at a URL that would 404.
+
+When `/es/` comes back: nothing redirects by browser language — a visitor switches with
+the header link ("Español" / "English"), which stays visible on phones. Both pages carry
+the same three hreflang alternates (en, es, x-default → English) and both are in
 `public/sitemap.xml` with `xhtml:link` alternates. `/es/` reuses the same `styles.css`,
 `ds.css` and `app.js` by absolute path, and shares one business entity in JSON-LD (the
 same `@id` on www.diazblueprint.com — never a second business node).
