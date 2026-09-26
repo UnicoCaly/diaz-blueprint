@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- The Spanish entry and its xhtml:link alternates are held back with the Spanish
+     page (2026-09-25). They come back by reverting the holdback commit. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://lotcheck.diazblueprint.com/</loc>
-    <lastmod>2026-09-11</lastmod>
+    <lastmod>2026-09-25</lastmod>
   </url>
 </urlset>
