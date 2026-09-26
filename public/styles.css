@@ -38,40 +38,31 @@ a:hover { text-decoration: underline; }
 .lc-hero-grid {
   display: grid;
   grid-template-columns: 1fr 0.92fr;
-  gap: 26px 40px;
-  align-items: start;
+  gap: 40px;
+  align-items: center;
 }
-/* Two rows in the left column: the hero proper, then the first paragraph of the
-   breakdown. The blueprint sheet spans both on desktop; on phones the three
-   blocks stack in DOM order (hero, paragraph, sheet). */
-.lc-hero-copy { grid-column: 1; grid-row: 1; }
-.lc-hero-below { grid-column: 1; grid-row: 2; }
-.lc-hero-plan { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-/* Hero type. The sub carries the hedged answer; the lede is now the first
-   paragraph of the breakdown, below the form. */
+/* New hero (2026-07-10): short "ADU Lot Check" H1 + one-line value tagline
+   (.dbp-hero__sub, given a little more presence) + a supporting lede that keeps
+   the SEO keywords, the honest "if it doesn't work we'll tell you" line, and the
+   Spanish welcome. */
 .dbp-hero__sub { font-weight: 500; color: var(--dbp-dark); }
-.dbp-hero__lede { font-size: 16px; color: var(--dbp-gray-700); line-height: 1.55; margin-bottom: 10px; max-width: 58ch; }
-/* Process-Blue question headline (2026-09-25). The forced three-span stacked
-   treatment retired with the product-name H1: this is a 32-character sentence
-   that wraps to two lines on a phone by itself, so it must not be forced. */
-.dbp-hero h1.lc-h1 { color: var(--dbp-blue); font-size: clamp(31px, 8.4vw, 52px); line-height: 1.06; letter-spacing: -0.015em; margin-bottom: 14px; max-width: 16ch; }
-/* The breakdown reads as two four-line blocks, not one slab (Carlos: less density). */
-.lc-hero-below .dbp-hero__lede + .dbp-hero__lede { margin-top: 12px; }
-.lc-hero-call { font-size: 14.5px; color: var(--dbp-gray-700); margin-top: 14px; }
+.dbp-hero__lede { font-size: 16px; color: var(--dbp-gray-700); line-height: 1.55; margin-bottom: 10px; max-width: 52ch; }
+/* Big stacked Process-Blue title (2026-07-10): each word on its own line. */
+.dbp-hero h1.lc-h1-stack { color: var(--dbp-blue); font-size: clamp(48px, 9vw, 104px); line-height: 0.92; letter-spacing: -0.015em; margin-bottom: 20px; text-transform: uppercase; }
+.lc-h1-stack span { display: block; }
+.lc-hero-call { font-size: 14.5px; color: var(--dbp-gray-700); margin-top: 16px; }
 .lc-microcopy { font-size: 12.5px; color: var(--dbp-gray-500); margin-top: 10px; font-style: italic; }
 
-/* Form-first hero (2026-09-15, review rec 1; tightened 2026-09-25): the address form
-   sits right under the sub, then the microcopy, a plain trust line and the Spanish
-   line. Nothing else is above the fold. */
+/* Form-first hero (2026-09-15, review rec 1): the address form sits right under the
+   sub, then microcopy, a plain trust line, the Spanish line, the lede, the chips. */
 .dbp-hero { padding-top: 36px; }
 .dbp-hero .dbp-hero__sub { line-height: 1.5; margin-bottom: 14px; }
 .lc-hero-copy .lc-microcopy { margin-top: 8px; line-height: 1.5; }
 /* Plain factual line, deliberately not styled as a badge. */
 .lc-hero-trust { font-size: 13.5px; color: var(--dbp-gray-700); margin-top: 6px; line-height: 1.5; }
 .lc-nowrap { white-space: nowrap; }
-.lc-hero-copy .dbp-hero__espanol { margin: 14px 0 0; line-height: 1.5; }
-/* The goal chips now head "The reasons rarely change" instead of the hero. */
-.dbp-section .lc-goalrow { margin: 18px 0 28px; }
+.lc-hero-copy .dbp-hero__espanol { margin: 14px 0 8px; line-height: 1.5; }
+.lc-hero-copy .lc-goalrow { margin-top: 16px; }
 
 /* Address form: input grows, button hugs its label. Uses dbp-input + dbp-btn. */
 .lc-form { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -161,10 +152,11 @@ a:hover { text-decoration: underline; }
 .lc-goalrow__chips--center { justify-content: center; }
 
 /* Header pro-lane link */
-/* The tool name as header chrome, beside Est. 1991 — it left the H1 on 2026-09-25
-   and arriving traffic still has to recognise the page. Visible on phones too,
-   where most of that traffic lands; the contact row gave up the language switch,
-   so the row still measures one line at 320px. */
+/* The tool name as header chrome, beside Est. 1991. It arrived when the tool name
+   left the H1 (2026-09-25) and stays now that the stacked H1 has it back: the hero
+   scrolls away and this does not, so traffic that lands mid-page still gets a name
+   match. Visible on phones too, where most of that traffic lands; the contact row
+   gave up the language switch, so the row still measures one line at 320px. */
 .dbp-header__product {
   font-family: var(--dbp-font-head);
   font-size: 12.5px;
@@ -203,11 +195,6 @@ a:hover { text-decoration: underline; }
 /* Hero plan warn label + compact relabel for long goal names */
 .plan-dim--warn { fill: #D97706; }
 .plan-label--small { font-size: 7.5px; letter-spacing: 1px; }
-
-/* The goal row cloned onto the result card, for a visitor who checked from the hero
-   and never scrolled as far as the section copy. */
-.lc-result-goal { margin: 14px 0 4px; }
-.lc-result-goal .lc-goalrow { margin-top: 0; }
 
 /* "The deal, plainly" two-column card */
 .lc-deal { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
@@ -382,10 +369,7 @@ a:hover { text-decoration: underline; }
 /* ---------- Mobile ---------- */
 @media (max-width: 760px) {
   .dbp-hero { padding: 36px 20px 28px; }
-  .lc-hero-grid { grid-template-columns: 1fr; gap: 24px; }
-  /* One column: the explicit desktop placement has to be released, or the three
-     blocks pile into two rows. DOM order is hero, paragraph, blueprint sheet. */
-  .lc-hero-copy, .lc-hero-below, .lc-hero-plan { grid-column: 1; grid-row: auto; }
+  .lc-hero-grid { grid-template-columns: 1fr; gap: 28px; }
   .lc-hero-plan { max-width: 420px; margin: 0 auto; }
   .dbp-section { padding: 44px 20px; }
   .lc-form .dbp-btn { flex: 1 1 100%; }
@@ -447,12 +431,18 @@ a:hover { text-decoration: underline; }
 
   /* Footer inline links: vertical breathing room (were ~24px, tightly stacked). */
   .dbp-footer div { line-height: 2.1; }
+
+  /* Variant B, opt-in only (Carlos's call): add .lc-hero--compact to section.dbp-hero
+     for a smaller two-line title, "ADU LOT" over "CHECK". Not applied in the markup. */
+  .lc-hero--compact { padding-top: 24px; }
+  .lc-hero--compact h1.lc-h1-stack { font-size: clamp(40px, 11.5vw, 48px); line-height: 0.95; margin-bottom: 14px; }
+  .lc-hero--compact .lc-h1-stack span:nth-child(-n+2) { display: inline; }
 }
 /* Tablet band. Restoring "Hablamos Español" widened the contact block from 290px to
    405px, and beside a 383px brand that needs 788px of an inner box only 721px wide at
    761px — the sticky header wrapped to two rows (104px -> 159px) all the way to 839px.
-   The band is cramped anyway (it is the same band whose headline is capped below), so
-   the chrome scales with it: a 36px logo and tighter gaps put the row back to one line
+   The band is cramped anyway, so the chrome scales with it: the stacked H1 sets one
+   word per line here and needs the column; a 36px logo and tighter gaps put the row back to one line
    with ~25px to spare at 761px, and the header ends up SHORTER than it was. Measured
    2026-09-25 at 761, 768, 800, 840, 880 and 900. */
 @media (min-width: 761px) and (max-width: 900px) {
@@ -463,11 +453,6 @@ a:hover { text-decoration: underline; }
 @media (min-width: 761px) and (max-width: 1080px) {
   .lc-types { grid-template-columns: 1fr 1fr; }
   .lc-grid-4 { grid-template-columns: 1fr 1fr; }
-  /* Tablet band: two columns, but the copy column is only ~355-480px wide while the
-     clamp is already pinned at its 52px maximum — the headline ran three lines and
-     left ~300px of dead column beside it before the blueprint sheet started. Capping
-     the headline here drops it to two lines and lets the sheet rise with it. */
-  .dbp-hero h1.lc-h1 { font-size: clamp(34px, 4.8vw, 44px); }
 }
 /* Short landscape phones: the sticky header is proportionally expensive — release it. */
 @media (orientation: landscape) and (max-height: 500px) {
