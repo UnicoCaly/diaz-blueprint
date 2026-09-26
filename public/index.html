@@ -14,11 +14,12 @@
   </script>
   <meta name="description" content="Free ADU feasibility check for Los Angeles &amp; Orange County. See what your lot likely allows — size, type, cost. Most answers in seconds. Hablamos Español." />
   <link rel="canonical" href="https://lotcheck.diazblueprint.com/" />
-  <!-- Bilingual pair (2026-09-15, audit decision B2). English stays the default and
-       the x-default; nothing redirects by browser language — the visitor chooses. -->
-  <link rel="alternate" hreflang="en" href="https://lotcheck.diazblueprint.com/" />
-  <link rel="alternate" hreflang="es" href="https://lotcheck.diazblueprint.com/es/" />
-  <link rel="alternate" hreflang="x-default" href="https://lotcheck.diazblueprint.com/" />
+  <!-- SPANISH HELD BACK (2026-09-25). /es/ is built and reviewed for code, but it
+       ships only after Margarita reads the Spanish string sheet (audit decision B2).
+       Until then this page is monolingual: no hreflang pair, no alternate locale,
+       no header language switch, no /es/ sitemap entry. All of it comes back by
+       reverting the single "Hold /es/ back" commit — the i18n plumbing in app.js
+       (STRINGS.es, the Spanish rules tables, the lang parameter) is untouched. -->
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0072CE" />
   <meta property="og:title" content="Lot Check — the casita projects that fail usually fail at the lot" />
@@ -27,7 +28,6 @@
   <meta property="og:url" content="https://lotcheck.diazblueprint.com/" />
   <meta property="og:site_name" content="Diaz Blueprint &amp; Drafting Services" />
   <meta property="og:locale" content="en_US" />
-  <meta property="og:locale:alternate" content="es_US" />
   <meta property="og:image" content="https://lotcheck.diazblueprint.com/assets/og-lotcheck.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -65,13 +65,10 @@
       </div>
       <div class="dbp-header__contact">
         <a class="lc-pro-link" href="#pro-lane">Contractors &amp; investors</a>
-        <!-- The language switch stays visible on phones — it is the only way a
-             Spanish-dominant visitor on a phone finds /es/. It also carries the
-             bilingual signal on its own: the decorative "Hablamos Español" span
-             that used to sit three items along said the same word without being
-             clickable (2026-09-15 copy review). "ES" below 760px, where the full
-             word is what wrapped the contact row onto a second line. -->
-        <a class="lc-lang-link" href="/es/" lang="es" hreflang="es"><span class="lc-lang-link__long">Español</span><span class="lc-lang-link__short">ES</span></a>
+        <!-- The Español / ES switch is removed while /es/ is held back: it would 404
+             on deploy. Its CSS stays in styles.css so restoring it is a revert.
+             Until then the hero Spanish line, which now carries the phone number,
+             is the whole Spanish signal on this page. -->
         <a class="dbp-phone" href="tel:+13235668096">323.566.8096</a>
       </div>
     </div>
