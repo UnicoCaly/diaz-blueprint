@@ -86,8 +86,9 @@ test('the phone header keeps the contact row on one line', () => {
   // 360px phone has to spend, wrapping the sticky header to two rows and costing
   // 52px of every phone viewport. The levers that keep it to one row today are
   // the 26px logo with the brand stacked under it, and the dropped pro link —
-  // not the language switch's two labels, which the holdback took off the page
-  // (test/es-holdback.test.js guards that shelved CSS now).
+  // not the language switch's two labels: that switch is retired. The language
+  // control is the "Hablamos Español" / "English" slot stacked under the number
+  // (see the last test in this file, and test/es.test.js).
   assert.match(MOBILE, /\.dbp-logo--header \{ height: 2[0-9]px; \}/, 'the phone logo is a smaller one');
   // The pro link is decorative on phones and its old right margin is gone.
   assert.match(MOBILE, /\.lc-pro-link \{ display: none; \}/);
@@ -124,8 +125,7 @@ test('the address-form flex-basis does not restack the handbook form', () => {
 
 test('the result card recovery link is a 44px tap target', () => {
   // .lc-recheck__link is what someone taps after getting the wrong address back.
-  // It measured 31.6px tall while .lc-lang-link and .dbp-phone on the same page
-  // are 44px (WCAG 2.5.5).
+  // It measured 31.6px tall while .dbp-phone on the same page is 44px (WCAG 2.5.5).
   const rule = CSS.slice(CSS.indexOf('.lc-recheck__link {'));
   assert.match(rule.slice(0, 260), /min-height: 44px/);
   assert.match(rule.slice(0, 260), /display: inline-flex/, 'padding alone would move the card top');

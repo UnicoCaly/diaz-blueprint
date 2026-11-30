@@ -4,8 +4,10 @@
  * These guard the 2026-09-15 form-first hero, restored on 2026-09-25 after Carlos
  * picked it over the question-led one, without a browser: the hero order, the
  * accessible wiring the order must not break, the "about two minutes" claim staying
- * gone, the address labels, the JSON-LD staying valid, the Spanish holdback, the
- * header chrome the restore keeps, and the outward-voice rules on the page text.
+ * gone, the address labels, the JSON-LD staying valid, the bilingual head, the
+ * header chrome the restore keeps (with "Hablamos Español" as the link to /es/),
+ * and the outward-voice rules on the page text. The Spanish page has its own file,
+ * test/es.test.js, which also holds the two pages to each other.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -311,15 +313,20 @@ test('the hero sub is the hedged one-liner, and it answers the title above it', 
   assert.ok(copy.indexOf('<h1') < copy.indexOf('dbp-hero__sub'), 'the sub follows the title');
 });
 
-test('the header keeps the persistent Spanish signal the live page has today', () => {
-  // The branch replaced "Hablamos Español" with the Español/ES switch, and the
-  // holdback removed the switch — which would have shipped a deploy that takes the
-  // Spanish signal OFF the one surface that follows the visitor down a 12,863px
-  // page, in the same deploy that holds /es/ back. It is the approved phrase, so
-  // there is no new Spanish prose in it for Margarita to review.
-  assert.match(INDEX, /<span class="dbp-header__espanol" lang="es">Hablamos Español<\/span>/);
-  const header = INDEX.slice(INDEX.indexOf('<header'), INDEX.indexOf('</header>'));
-  assert.match(header, /dbp-header__espanol/, 'it is in the sticky header, not the hero');
+test('the header keeps the persistent Spanish signal, and the phrase is now the link to /es/', () => {
+  // "Hablamos Español" is the one Spanish signal that follows the visitor down the
+  // page, and the approved phrase. Since 2026-11-30 it is also the page's language
+  // control: the same words, in the same slot, as a link to /es/ — not a second
+  // control beside it. test/es.test.js holds both pages to the "one control" rule.
+  const html = stripComments(INDEX);
+  const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+  assert.match(
+    header,
+    /<a class="dbp-header__espanol lc-lang-link" href="\/es\/" lang="es" hreflang="es">Hablamos Español<\/a>/,
+    'it is in the sticky header, not the hero, marked as Spanish and as a link to the Spanish page'
+  );
+  assert.equal((header.match(/Hablamos Español/g) || []).length, 1, 'the phrase appears once in the header');
+  assert.ok(!/<span class="dbp-header__espanol"/.test(INDEX), 'the plain span it replaced is gone');
   // It cannot ride the contact row at 320px (measured: 25px of slack, ~80px of
   // phrase), so the phone contact block stacks instead of dropping the phrase.
   const mobile = CSS.slice(CSS.indexOf('@media (max-width: 760px)'), CSS.indexOf('@media (min-width: 761px)'));

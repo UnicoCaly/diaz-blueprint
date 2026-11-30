@@ -63,14 +63,18 @@
           <img class="dbp-logo dbp-logo--header" src="/assets/dbp-logo-white.png" width="224" height="56" alt="Diaz Blueprint &amp; Drafting Services" />
         </a>
         <span class="dbp-header__est">Desde 1991</span>
+        <!-- The tool name as header chrome, exactly as on the English page: the
+             product name stays "Lot Check" in both languages. -->
+        <span class="dbp-header__product">Lot Check</span>
       </div>
       <div class="dbp-header__contact">
         <a class="lc-pro-link" href="#pro-lane">Contratistas e inversionistas</a>
-        <!-- Vuelta al inglés. Se queda visible en el teléfono; abajo de 760px se
-             acorta a "EN" para que la fila no se parta en dos. "Hablamos Español"
-             sobra en una página que ya está en español. -->
-        <a class="lc-lang-link" href="/" lang="en" hreflang="en"><span class="lc-lang-link__long">English</span><span class="lc-lang-link__short">EN</span></a>
+        <!-- The header language control (2026-11-30), in the same slot the English
+             page gives "Hablamos Español": after the number, visible at every width,
+             stacked under the number below 760px. Here it is the way back to English.
+             It is the only language control in the header. -->
         <a class="dbp-phone" href="tel:+13235668096">323.566.8096</a>
+        <a class="dbp-header__espanol lc-lang-link" href="/" lang="en" hreflang="en">English</a>
       </div>
     </div>
   </header>

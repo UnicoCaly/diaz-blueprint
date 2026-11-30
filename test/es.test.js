@@ -5,7 +5,8 @@
  * What these guard: the /es/ page is a real Spanish page (lang, canonical,
  * hreflang both ways, Spanish meta/OG/JSON-LD), English stays the default and
  * nothing redirects by browser language, the business entity is NOT duplicated,
- * both pages carry a language switch that survives the mobile header collapse,
+ * each page's header carries exactly one language control (the phrase "Hablamos
+ * Español" on /, "English" on /es/ — decision of 2026-11-30) at every width,
  * the hero keeps the form-first order, the Spanish copy passes the DBP voice and
  * honesty rules, sizes are in "pies cuadrados", and the sitemap lists both URLs
  * with xhtml alternates.
@@ -41,6 +42,15 @@ function metaContent(html, attr, name) {
   return decode(m[1]);
 }
 
+/** The sticky header's markup, comments removed. */
+function headerHtml(html) {
+  const h = stripComments(html);
+  const start = h.indexOf('<header class="dbp-header">');
+  const end = h.indexOf('</header>', start);
+  assert.ok(start >= 0 && end > start, 'the page has a header');
+  return h.slice(start, end);
+}
+
 function alternates(html) {
   const out = {};
   for (const m of html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)) out[m[1]] = m[2];
@@ -74,29 +84,73 @@ test('nothing redirects by browser language — the visitor chooses', () => {
   }
 });
 
-test('both pages carry the language switch, and it survives the mobile header collapse', () => {
-  assert.match(EN, /<a class="lc-lang-link" href="\/es\/" lang="es" hreflang="es"><span class="lc-lang-link__long">Español<\/span><span class="lc-lang-link__short">ES<\/span><\/a>/);
-  assert.match(ES, /<a class="lc-lang-link" href="\/" lang="en" hreflang="en"><span class="lc-lang-link__long">English<\/span><span class="lc-lang-link__short">EN<\/span><\/a>/);
+test('the header has ONE language control per page: the phrase on /, "English" on /es/', () => {
+  // Decision of 2026-11-30. On / the approved phrase "Hablamos Español" is itself the
+  // link to /es/; on /es/ the same slot holds "English", the link back. The earlier
+  // Español / ES switch is not restored beside it — one control, not two.
+  const en = headerHtml(EN);
+  const es = headerHtml(ES);
+  assert.match(en, /<a class="dbp-header__espanol lc-lang-link" href="\/es\/" lang="es" hreflang="es">Hablamos Español<\/a>/);
+  assert.match(es, /<a class="dbp-header__espanol lc-lang-link" href="\/" lang="en" hreflang="en">English<\/a>/);
 
-  // The decorative "Hablamos Español" span is gone from both headers: the switch
-  // carries the bilingual signal now, and it is the version you can click.
-  assert.ok(!/dbp-header__espanol/.test(EN), 'no decorative Spanish span left in the English header');
-  assert.ok(!/dbp-header__espanol/.test(ES), 'no decorative Spanish span left in the Spanish header');
+  for (const [name, header] of [['/', en], ['/es/', es]]) {
+    assert.equal((header.match(/dbp-header__espanol/g) || []).length, 1, `${name}: one element in the language slot`);
+    assert.equal((header.match(/\bhreflang="/g) || []).length, 1, `${name}: one language link in the header`);
+    assert.equal((header.match(/lc-lang-link/g) || []).length, 1, `${name}: no second language control`);
+    assert.ok(!/lc-lang-link__(?:long|short)/.test(header), `${name}: the Español / ES switch stays retired`);
+    // The same slot on both pages: the last thing in the contact block, right after
+    // the number it sits under on phones.
+    assert.match(
+      header,
+      /<a class="dbp-phone" href="tel:\+13235668096">323\.566\.8096<\/a>\s*<a class="dbp-header__espanol lc-lang-link"[^>]*>[^<]+<\/a>\s*<\/div>/,
+      `${name}: the control follows the phone number and closes the contact block`
+    );
+  }
+  // A page that is already in Spanish does not announce it in its own header.
+  assert.ok(!es.includes('Hablamos Español'), 'the /es/ header slot is the link back, not the phrase');
+  // And nothing else on either page is a second way to switch language.
+  assert.equal((stripComments(EN).match(/href="\/es\/"/g) || []).length, 1, 'one link to /es/ on the English page');
+  assert.equal((stripComments(ES).match(/href="\/"/g) || []).length, 1, 'one link back to / on the Spanish page');
+});
 
-  // The 760px block hides the decorative header bits. The switch must not be one of
-  // them: it is the only way a Spanish-dominant visitor on a phone finds /es/.
+test('the language control is visible at every width and takes no room of its own', () => {
+  // Visible at every width: neither the slot nor the control is ever display:none.
+  assert.ok(!/\.dbp-header__espanol[^{]*\{[^}]*display:\s*none/.test(CSS), 'the slot is never hidden');
+  assert.ok(!/\.lc-lang-link[^{]*\{[^}]*display:\s*none/.test(CSS), 'the control is never hidden');
+  assert.ok(!CSS.includes('lc-lang-link__'), 'the two-label switch CSS retired with the switch');
+
+  // The slot's rules size and place it (ds.css, plus the phone stack), so an <a> there
+  // lays out exactly as the <span> did and the header heights test/layout.test.js
+  // pins stay true. The control rule may style, but must not take space.
+  const rule = CSS.match(/\n\.lc-lang-link \{([^}]*)\}/);
+  assert.ok(rule, 'styles.css keeps a .lc-lang-link rule');
+  for (const prop of ['font-size', 'font-weight', 'min-height', 'height', 'display', 'padding', 'margin']) {
+    assert.ok(!new RegExp(`(?:^|[\\s;])${prop}\\s*:`).test(rule[1]), `.lc-lang-link must not set ${prop}`);
+  }
+  assert.match(rule[1], /text-decoration: underline/, 'underlined, so it reads as a control and not a slogan');
+
+  // The tap area is an absolutely positioned pseudo-element: bigger target, no layout.
+  assert.match(CSS, /\n\.lc-lang-link::after \{ content: ""; position: absolute; top: -12px; right: -6px; bottom: -12px; left: -6px; \}/);
   const mobile = CSS.slice(CSS.indexOf('@media (max-width: 760px)'), CSS.indexOf('@media (min-width: 761px)'));
-  assert.ok(
-    !/\.lc-lang-link\s*\{[^}]*display:\s*none/.test(mobile),
-    'the language switch itself must stay visible on phones'
-  );
-  // Phones swap the long label for the short code — exactly one is ever visible, and
-  // display:none keeps the other out of the accessibility tree, so the accessible
-  // name always equals the visible text (WCAG 2.5.3 Label in Name).
-  assert.match(mobile, /\.lc-lang-link__long \{ display: none; \}/, 'phones hide the long label');
-  assert.match(mobile, /\.lc-lang-link__short \{ display: inline; \}/, 'phones show the short label');
-  assert.match(CSS, /\.lc-lang-link__short \{ display: none; \}/, 'the short label is hidden by default');
-  assert.match(CSS, /\.lc-lang-link \{[\s\S]*?min-height: 44px;/, 'the switch keeps a 44px tap target');
+  assert.match(mobile, /\.dbp-header__contact \{ flex-direction: column;/, 'phones stack it under the number');
+  assert.match(mobile, /\.dbp-header__espanol \{ font-size: 10\.5px;/, 'at the size the 82px header was measured with');
+  // On phones it sits directly under the phone pill, so the tap area may grow down
+  // and sideways but never up over the number.
+  assert.match(mobile, /\.lc-lang-link::after \{ top: 0; right: -8px; bottom: -12px; left: -16px; \}/);
+});
+
+test('/es/ carries the header product label, exactly as / does', () => {
+  for (const [name, html] of [['/', EN], ['/es/', ES]]) {
+    const header = headerHtml(html);
+    assert.equal((header.match(/<span class="dbp-header__product">Lot Check<\/span>/g) || []).length, 1, `${name}: the tool name is header chrome`);
+    // In the brand block, after the founding year, on both pages.
+    assert.match(
+      header,
+      /<span class="dbp-header__est">[^<]+<\/span>\s*<span class="dbp-header__product">Lot Check<\/span>\s*<\/div>/,
+      `${name}: the label closes the brand block`
+    );
+  }
+  assert.match(headerHtml(ES), /<span class="dbp-header__est">Desde 1991<\/span>/);
 });
 
 test('/es/ loads the shared assets by absolute path', () => {
