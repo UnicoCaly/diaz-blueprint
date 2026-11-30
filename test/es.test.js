@@ -321,8 +321,10 @@ test('the sitemap lists both URLs with xhtml alternates', () => {
   }
   // Two entries, each carrying the same three alternates the pages declare in their
   // own <head>, and each dated the day /es/ shipped.
-  const urls = [...SITEMAP.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 2, 'exactly the two pages');
+  // The city pages (/adu-plans/…) are English only and carry no alternates; they have
+  // their own checks in test/cities.test.js, so they are left out of this count.
+  const urls = [...SITEMAP.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]).filter((u) => u.includes('xhtml:link'));
+  assert.equal(urls.length, 2, 'exactly the two bilingual pages');
   for (const entry of urls) {
     const alt = {};
     for (const m of entry.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)) alt[m[1]] = m[2];

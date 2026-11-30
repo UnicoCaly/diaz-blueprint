@@ -46,6 +46,37 @@ static values as the no-JS fallback. If you change a header rule, `test/layout.t
 checks the fallbacks still clear their header, and
 `scratchpad/lc-sept/scripts/qa-geometry.mjs` measures the real thing in Chromium.
 
+### City landing pages (`/adu-plans/<city>/`)
+One page per city, built from data, on the same Cloudflare Pages project as the Lot Check.
+Added 2026-11-30 for South Gate, Lynwood, Downey and Huntington Park, plus a hub at
+`/adu-plans/`.
+
+- **Data:** `cities/<city>.mjs`, one file per city. Every city fact in it was read from that
+  city's own website or municipal code; `sources` lists where. `cities/index.mjs` sets the order.
+- **Template and build:** `node scripts/build-cities.mjs` writes
+  `public/adu-plans/<city>/index.html`, the hub, and the city block in `public/sitemap.xml`.
+  The output is committed, so Cloudflare needs no build step.
+- **Styles and behavior:** `public/city.css` and `public/city.js`, on top of `ds.css` and
+  `styles.css`. The pages reuse the Lot Check header, buttons, inputs and footer.
+- **What a page lets a visitor do:** call (the number is in the header, the hero, each
+  "way through", and a fixed bar on phones), check their lot, or leave a number for a call back.
+  - *Lot Check handoff:* the address typed on a city page is put in `sessionStorage`
+    (`lc_handoff`) and the visitor is sent to `/`, where `app.js` reads it once, clears it and
+    runs the check. The address is never in a URL, so it stays out of analytics and logs.
+  - *Callback form:* posts to the same Formspree inbox as the Lot Check, with the city in the
+    subject line.
+- **Analytics:** GA4 loads on these pages only when the hostname is
+  `lotcheck.diazblueprint.com`, so previews and local copies send nothing. Events:
+  `click_to_call`, `city_path_pick`, `lot_check_handoff_start`, `generate_lead`, each with
+  `page_city`; and `lot_check_handoff` on the Lot Check itself.
+- **Tests:** `test/cities.test.js` fails if the committed pages are out of date with the data
+  or the template, if a page breaks the voice and honesty rules, if a city fact has no source
+  link, or if the handoff key or the lead inbox drift from `app.js`.
+- **To add a city:** copy a file in `cities/`, fill it in from the city's own pages, add it to
+  `cities/index.mjs`, run the build, run `node --test`.
+- **Not on these pages yet:** a "reviewed by" line (add it only after Margarita has read the
+  page), Spanish versions, and real project photos.
+
 ### Bilingual (English + Spanish)
 Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the default;
 `/es/` (`public/es/index.html`) is the Spanish page. It was held back on 2026-09-25

@@ -764,6 +764,28 @@
   wireForm(document.getElementById('lotcheck-form'));
   document.querySelectorAll('.lotcheck-form-bottom').forEach(wireForm);
 
+  /* ---------- Handoff from a city page (/adu-plans/<city>/, public/city.js) ----------
+     A visitor who typed their address on a city page arrives here with it waiting in
+     sessionStorage (key must match HANDOFF_KEY in city.js). It never rides in the URL,
+     so it stays out of analytics, history and logs. Read it once, clear it, run the
+     check. If storage is blocked or empty, nothing happens and the page is as usual. */
+  (function () {
+    let pending = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem('lc_handoff') || 'null');
+      sessionStorage.removeItem('lc_handoff');
+    } catch (e) {
+      pending = null;
+    }
+    const form = document.getElementById('lotcheck-form');
+    if (!form || !pending || typeof pending.address !== 'string') return;
+    const address = pending.address.trim().slice(0, 100);
+    if (!address) return;
+    formInput(form).value = address;
+    track('lot_check_handoff', { from: String(pending.from || '').replace(/[^a-z-]/g, '').slice(0, 40) });
+    runCheck(address, form);
+  })();
+
   /* ---------- Analytics: FAQ / explainer opens (non-key event) ----------
      'toggle' on <details> doesn't bubble, so listen in the capture phase. Sends
      the summary text only (60 characters max), never anything the visitor typed. */
