@@ -183,17 +183,27 @@ test('both address inputs are labeled "Your property address (street and city)"'
 test('trust line is plain fact and its review count matches the trust section', () => {
   const hero = heroHtml();
   const trust = pageText(hero.match(/<p class="lc-hero-trust">[\s\S]*?<\/p>/)[0]).trim();
-  assert.equal(trust, 'Family drafting firm since 1991 · 5.0 stars on Google, 8 reviews');
+  // 9, not 8: the live Google Business Profile showed 5.0 across 9 reviews on 2026-11-30.
+  assert.equal(trust, 'Family drafting firm since 1991 · 5.0 stars on Google, 9 reviews');
   // Both halves stay unbreakable, so neither fact splits across a phone line, and the
   // separator lives inside the second span: with it outside, every phone wrap left a
   // hanging "·" at the end of line one. Rendered text is identical either way.
-  assert.match(INDEX, /<span class="lc-nowrap">· 5\.0 stars on Google, 8 reviews<\/span>/);
+  assert.match(INDEX, /<span class="lc-nowrap">· 5\.0 stars on Google, 9 reviews<\/span>/);
   assert.ok(!/since 1991<\/span> · <span/.test(INDEX), 'no separator stranded between the spans');
   const heroCount = trust.match(/(\d+) reviews/)[1];
   const sectionCount = INDEX.match(/<strong>5\.0 stars on Google, (\d+) reviews\.<\/strong>/);
   assert.ok(sectionCount, 'trust section keeps its review bullet');
   assert.equal(heroCount, sectionCount[1], 'hero and trust section must state the same review count');
-  assert.match(INDEX, /CONFIRM BEFORE SHIPPING: the Google review count/, 'keep the confirm-before-shipping note');
+  // The pre-ship reminder that used to sit above this line is closed, and what closed
+  // it is written down: the date, and the figures the profile showed that day.
+  assert.ok(!/CONFIRM BEFORE SHIPPING/.test(INDEX), 'the open pre-ship check is resolved, not left dangling');
+  assert.match(
+    INDEX,
+    /Google review figures, resolved 2026-11-30: the live Google Business Profile showed\s+5\.0 across 9 reviews/,
+    'a dated note records what the count was checked against'
+  );
+  // Still copy, never markup: the count is not fed to search engines as a rating.
+  assert.ok(!/aggregateRating|reviewCount|ratingValue/.test(stripComments(INDEX)), 'no rating markup');
 });
 
 test('no "about two minutes" style time claims remain on index or 404', () => {

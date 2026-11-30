@@ -450,6 +450,27 @@ test('the two pages agree on every JSON-LD node they share, and neither one rate
   }
 });
 
+test('the Google review count is one number in all four places, and the pre-ship check is closed', () => {
+  // Hero trust line and trust section, on each page. The live Google Business Profile
+  // showed 5.0 across 9 reviews on 2026-11-30; the pages said 8 until then.
+  const counts = [
+    ...[...stripComments(EN).matchAll(/5\.0 stars on Google, (\d+) reviews/g)].map((m) => m[1]),
+    ...[...stripComments(ES).matchAll(/5\.0 estrellas en Google, (\d+) reseñas/g)].map((m) => m[1]),
+  ];
+  assert.deepEqual(counts, ['9', '9', '9', '9'], 'two mentions per page, all the same number');
+  // No other review count hides anywhere in either page's copy.
+  for (const [name, html] of [['/', EN], ['/es/', ES]]) {
+    const stray = pageText(html).match(/\b\d+\s+(?:Google\s+)?(?:reviews|reseñas)\b/gi) || [];
+    assert.deepEqual([...new Set(stray.map((s) => s.match(/\d+/)[0]))], ['9'], `${name}: every review count in the copy is 9`);
+    assert.ok(!/CONFIRM BEFORE SHIPPING|CONFIRMAR ANTES DE PUBLICAR/.test(html), `${name}: the open pre-ship check is resolved`);
+    assert.match(
+      html,
+      /Google review figures, resolved 2026-11-30: the live Google Business Profile showed\s+5\.0 across 9 reviews/,
+      `${name}: a dated note records what the count was checked against`
+    );
+  }
+});
+
 test('translated Google reviews are marked as translations, and the claim about them is true', () => {
   // The English page tags the one genuinely-Spanish review with lang="es". On /es/
   // the other two are translations, and presenting them as the reviewer's own
