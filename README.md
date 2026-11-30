@@ -48,12 +48,43 @@ checks the fallbacks still clear their header, and
 
 ### Bilingual (English + Spanish)
 Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the default;
-`/es/` is the Spanish page. Nothing redirects by browser language — a visitor switches
-with the header link ("Español" / "English"), which stays visible on phones. Both pages
-carry the same three hreflang alternates (en, es, x-default → English) and both are in
-`public/sitemap.xml` with `xhtml:link` alternates. `/es/` reuses the same `styles.css`,
-`ds.css` and `app.js` by absolute path, and shares one business entity in JSON-LD (the
-same `@id` on www.diazblueprint.com — never a second business node).
+`/es/` (`public/es/index.html`) is the Spanish page. It was held back on 2026-09-25
+(commit 2cefc77) and restored on 2026-11-30 by reverting that commit on branch
+`lc-es-launch`. The revert conflicted in three places (the header block in
+`public/index.html`, this section, `test/es-holdback.test.js`); each was resolved in
+favour of what `main` had gained since.
+
+Nothing redirects by browser language. Each header has exactly one language control,
+in the same slot on both pages and visible at every width (after the phone number;
+stacked under it below 760px):
+
+- `/` — the approved phrase `Hablamos Español` is itself the link to `/es/`.
+- `/es/` — `English`, the link back to `/`.
+
+The earlier `Español` / `ES` switch is retired; do not add a second control.
+`.dbp-header__espanol` sizes the slot and `.lc-lang-link` adds only an underline, white
+text and a tap area on a pseudo-element, so the header heights in `test/layout.test.js`
+still apply. Those were measured on 2026-09-25, before the phrase was a link; the tap
+area (about 44px tall on wide screens, about 26px on phones) is arithmetic from them
+and has not been measured in a browser.
+
+Both pages carry the same three hreflang alternates (en, es, x-default → English) and
+mirrored `og:locale` / `og:locale:alternate`, and both are in `public/sitemap.xml` with
+`xhtml:link` alternates. `/es/` reuses `styles.css`, `ds.css` and `app.js` by absolute
+path and has the same sections, ids and `app.js` hooks as `/`, in the same order
+(`test/es.test.js` compares the two pages directly). JSON-LD: one business entity,
+`https://www.diazblueprint.com/#business` — full on `/`, identity fields only on `/es/`,
+never a second business node — and one `WebSite` node that says the same thing on both
+pages. No `aggregateRating`; the Google review count (5.0, 9 reviews on 2026-11-30) is
+hand-typed copy, twice per page.
+
+`/es/` is not a word-for-word translation; where it says something different on
+purpose, the 2026-09-15 string sheet records why. The ones a reader will notice:
+Margarita is "nuestra diseñadora principal", without "architect-educated"; reviews
+written in English are quoted in translation and marked *(traducida del inglés)*; the
+handbook section says the handbook is in English; the footer carries only the Spanish
+tagline; and the last FAQ asks who answers a call in Spanish. Sections, prices and
+every other figure are the same on both pages.
 
 How the language flows through:
 - `public/app.js` reads `<html lang>` into `LANG` and picks `STRINGS.en` / `STRINGS.es`.
