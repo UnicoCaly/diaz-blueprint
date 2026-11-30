@@ -10,6 +10,7 @@ no paid APIs, no API keys.
 
 ```
 public/            the landing page (index.html, styles.css, app.js)
+public/es/         the Spanish page (index.html only — same CSS/JS, absolute paths)
 functions/api/     serverless endpoints — check.js (feasibility), lead.js (callbacks)
 shared/rules.js    the ADU rules engine (pure functions, unit-testable)
 shared/geocode.js  address -> coordinates + county (US Census geocoder, no key)
@@ -45,51 +46,11 @@ static values as the no-JS fallback. If you change a header rule, `test/layout.t
 checks the fallbacks still clear their header, and
 `scratchpad/lc-sept/scripts/qa-geometry.mjs` measures the real thing in Chromium.
 
-### Bilingual (English + Spanish) — Spanish held back for this deploy
-Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the default.
-
-**As of 2026-09-25 the Spanish page does not ship.** Carlos asked for the English half to
-merge now and for `/es/` to wait until Margarita has read the Spanish string sheet, which
-B2 requires. The single commit "Hold /es/ back until Margarita reviews the Spanish" removes
-`public/es/index.html`, the header Español/ES link, the hreflang alternates, the
-`og:locale:alternate`, the `/es/` sitemap entry and `test/es.test.js`.
-
-**Reverting that commit restores the code, but read this before you trust a green run.**
-The revert applies cleanly and the suite goes green — green is not the whole signal
-here, because no test renders `/es/`. What the 2026-09-25 hero restore changed about
-that risk:
-
-1. The stacked `.lc-h1-stack` title is back on `/` and its CSS is back in
-   `styles.css`, so `public/es/index.html`, which opens with the same stacked H1,
-   comes back styled rather than as an unstyled default `<h1>`.
-2. `/es/` comes back with the hero order Carlos picked — the lede and the goal chips
-   inside the hero, the product-name headline, the long label. That is the order `/`
-   has today, so the two pages match again.
-3. `/es/` keeps its one `.lc-goalrow` inside `<section class="dbp-hero">`, which is
-   where `/` keeps its own now, so the chip handler finds it. There is no result-card
-   clone on either page any more.
-
-What `/es/` still needs before it deploys is the review itself, plus the three things
-`/` picked up on 2026-09-25 that the Spanish page has not: the placeholder without its
-`ej.` prefix, `Hablamos Español` in the header at every width, and the header product
-label. None of those is new prose except the header phrase, which is already approved.
-
-Everything the Spanish page runs on is still here and untouched: `STRINGS.es` in
-`public/app.js`, the Spanish rules tables in `shared/rules.js`, the `lang` parameter on
-`/api/check` and on the lead payload, the `[ES]` subject prefix, and the `.lc-lang-link`
-CSS. `test/strings.test.js` still holds `STRINGS.es` to the Spanish voice rules, so the
-reviewed strings cannot drift while the page is on the shelf.
-
-What ships today is English only, with the Spanish signal carried by three things that
-are on the page right now: `Hablamos Español` in the sticky header (the one surface that
-follows the visitor down a 12,863px page), the hero Spanish line above the call line
-that carries the number, and the Spanish in the trust block and the FAQ. The `WebSite` JSON-LD keeps
-`"inLanguage": ["en", "es"]` on purpose — it describes this page, which does carry
-Spanish, and unlike hreflang it does not point at a URL that would 404.
-
-When `/es/` comes back: nothing redirects by browser language — a visitor switches with
-the header link ("Español" / "English"), which stays visible on phones. Both pages carry
-the same three hreflang alternates (en, es, x-default → English) and both are in
+### Bilingual (English + Spanish)
+Audit decision B2, approved by Carlos 2026-09-15. `/` is English and stays the default;
+`/es/` is the Spanish page. Nothing redirects by browser language — a visitor switches
+with the header link ("Español" / "English"), which stays visible on phones. Both pages
+carry the same three hreflang alternates (en, es, x-default → English) and both are in
 `public/sitemap.xml` with `xhtml:link` alternates. `/es/` reuses the same `styles.css`,
 `ds.css` and `app.js` by absolute path, and shares one business entity in JSON-LD (the
 same `@id` on www.diazblueprint.com — never a second business node).

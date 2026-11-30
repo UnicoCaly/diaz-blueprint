@@ -234,9 +234,9 @@ test('both address inputs cap at the 100 characters the geocoder accepts', () =>
   }
 });
 
-test('the Open Graph locale pairing has no alternate while /es/ is held', () => {
+test('the Open Graph locale pairing is reciprocal, like the hreflang pairing', () => {
   assert.match(INDEX, /<meta property="og:locale" content="en_US" \/>/);
-  assert.ok(!INDEX.includes('og:locale:alternate'), 'no alternate locale while /es/ is held');
+  assert.match(INDEX, /<meta property="og:locale:alternate" content="es_US" \/>/);
 });
 
 test('JSON-LD blocks still parse and keep the business and FAQ entities', () => {
