@@ -118,7 +118,10 @@
           <!-- CONFIRMAR ANTES DE PUBLICAR: la cuenta de reseñas de Google (8) y la
                calificación (5.0) tienen que coincidir con el perfil de Google y con
                la sección de confianza más abajo, igual que en la página en inglés. -->
-          <p class="lc-hero-trust"><span class="lc-nowrap">Oficina de dibujo familiar desde 1991</span> · <span class="lc-nowrap">5.0 estrellas en Google, 8 reseñas</span></p>
+          <!-- The separator lives inside the second span, as on the English page, so a phone
+               wrap leads line two with it instead of leaving a middot hanging at the end of
+               line one. The wording is unchanged. -->
+          <p class="lc-hero-trust"><span class="lc-nowrap">Oficina de dibujo familiar desde 1991</span> <span class="lc-nowrap">· 5.0 estrellas en Google, 8 reseñas</span></p>
           <p class="dbp-hero__espanol">Si su lote no sirve, se lo decimos. La respuesta es gratis, en español o en inglés.</p>
           <p class="dbp-hero__lede">Antes de los planos, antes de los permisos, antes de gastar un dólar, hay tres cosas que deciden si cabe una ADU (una casita): las separaciones a las colindancias — los "setbacks" —, el espacio y los registros del condado. Escriba su dirección de Los Angeles o de Orange County y revise las tres, gratis. Si su terreno no sirve, también se lo decimos.</p>
 
@@ -519,6 +522,9 @@
   <!-- Datos estructurados (JSON-LD). La entidad del negocio es LA MISMA que en la
        página en inglés — mismo @id en www.diazblueprint.com, solo campos de
        identidad para que los nodos se unan y no se cree un segundo negocio. -->
+  <!-- The WebSite node is the English page's node too (same @id), so the fields it
+       repeats here are word for word the ones / states: one site, two languages.
+       aggregateRating / review stay out of both pages, as on /. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -546,8 +552,11 @@
         "@type": "WebSite",
         "@id": "https://lotcheck.diazblueprint.com/#website",
         "url": "https://lotcheck.diazblueprint.com/",
-        "name": "Lot Check by Diaz Blueprint",
-        "inLanguage": "en"
+        "name": "Diaz Blueprint Lot Check",
+        "inLanguage": [
+          "en",
+          "es"
+        ]
       },
       {
         "@type": "WebPage",

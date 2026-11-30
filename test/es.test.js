@@ -72,6 +72,26 @@ test('hreflang pairs both pages, with English as x-default', () => {
     assert.equal(alt.es, ES_URL, `${name}: hreflang=es points at /es/`);
     assert.equal(alt['x-default'], HOME, `${name}: x-default is English`);
     assert.equal(Object.keys(alt).length, 3, `${name}: exactly three alternates`);
+    assert.equal(
+      (stripComments(html).match(/<link rel="alternate" hreflang="/g) || []).length,
+      3,
+      `${name}: no alternate is declared twice`
+    );
+  }
+  // The same set on both pages, and each page's own language points at its own canonical.
+  assert.deepEqual(alternates(ES), alternates(EN), 'both pages declare the identical set');
+  assert.match(EN, new RegExp(`<link rel="canonical" href="${alternates(EN).en}" />`), '/ is its own hreflang=en');
+  assert.match(ES, new RegExp(`<link rel="canonical" href="${alternates(ES).es}" />`), '/es/ is its own hreflang=es');
+});
+
+test('og:locale and og:locale:alternate mirror each other across the two pages', () => {
+  assert.equal(metaContent(EN, 'property', 'og:locale'), 'en_US');
+  assert.equal(metaContent(EN, 'property', 'og:locale:alternate'), 'es_US');
+  assert.equal(metaContent(ES, 'property', 'og:locale'), 'es_US');
+  assert.equal(metaContent(ES, 'property', 'og:locale:alternate'), 'en_US');
+  for (const [name, html] of [['/', EN], ['/es/', ES]]) {
+    assert.equal((html.match(/property="og:locale"/g) || []).length, 1, `${name}: one og:locale`);
+    assert.equal((html.match(/property="og:locale:alternate"/g) || []).length, 1, `${name}: one og:locale:alternate`);
   }
 });
 
@@ -298,6 +318,135 @@ test('the sitemap lists both URLs with xhtml alternates', () => {
       2,
       `both <url> entries declare hreflang="${hreflang}"`
     );
+  }
+  // Two entries, each carrying the same three alternates the pages declare in their
+  // own <head>, and each dated the day /es/ shipped.
+  const urls = [...SITEMAP.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
+  assert.equal(urls.length, 2, 'exactly the two pages');
+  for (const entry of urls) {
+    const alt = {};
+    for (const m of entry.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)) alt[m[1]] = m[2];
+    assert.deepEqual(alt, alternates(EN), 'the sitemap alternates match the hreflang set in the pages');
+    assert.match(entry, /<lastmod>2026-11-30<\/lastmod>/, 'lastmod is the /es/ launch date');
+  }
+});
+
+test('everything app.js looks up in the page is on both pages, the same number of times', () => {
+  // One script serves both pages, so a hook that exists on / and not on /es/ is a
+  // feature that silently does nothing in Spanish. No test renders either page, so
+  // this is the static stand-in: every id, class and attribute app.js queries must
+  // be on both pages equally — unless app.js builds that element itself.
+  const APP = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const code = APP.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\n)\s*\/\/[^\n]*/g, '$1');
+  const en = stripComments(EN);
+  const es = stripComments(ES);
+  const classCount = (html, cls) =>
+    [...html.matchAll(/\sclass="([^"]*)"/g)].filter((m) => m[1].split(/\s+/).includes(cls)).length;
+  // Attributes are counted inside tags only — "the legal name for a casita" is prose.
+  const attrCount = (html, attr) =>
+    [...html.matchAll(/<[a-zA-Z][^>]*>/g)].filter((m) => new RegExp(`\\s${attr}(?:=|\\s|/?>)`).test(m[0])).length;
+  const kebab = (s) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+
+  const ids = new Set([...code.matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1]));
+  assert.ok(ids.size >= 15, 'the lookup scan still finds app.js\'s ids');
+  for (const id of ids) {
+    const a = (en.match(new RegExp(`\\sid="${id}"`, 'g')) || []).length;
+    const b = (es.match(new RegExp(`\\sid="${id}"`, 'g')) || []).length;
+    if (code.includes(`id="${id}"`)) {
+      // Built by app.js on the result card: it must not already be in either page.
+      assert.equal(a + b, 0, `#${id} is rendered by app.js and must not pre-exist in the markup`);
+    } else {
+      assert.equal(a, 1, `#${id} must exist exactly once on /`);
+      assert.equal(b, 1, `#${id} must exist exactly once on /es/`);
+    }
+  }
+
+  const classes = new Set();
+  const attrs = new Set();
+  for (const [, sel] of code.matchAll(/(?:querySelectorAll|querySelector|closest|matches)\('([^']+)'\)/g)) {
+    for (const [, cls] of sel.matchAll(/\.([\w-]+)/g)) classes.add(cls);
+    for (const [, attr] of sel.matchAll(/\[([\w-]+)/g)) attrs.add(attr);
+  }
+  for (const [, key] of code.matchAll(/\.dataset\.(\w+)/g)) attrs.add('data-' + kebab(key));
+  assert.ok(classes.has('lc-goalrow') && attrs.has('data-owner') && attrs.has('data-plan-label'), 'the selector scan still works');
+
+  for (const cls of classes) {
+    const a = classCount(en, cls);
+    const b = classCount(es, cls);
+    assert.equal(b, a, `.${cls}: ${a} on / but ${b} on /es/`);
+    const builtByApp = new RegExp(`class(?:Name)?\\s*=\\s*['"][^'"]*\\b${cls}\\b`).test(code);
+    if (!builtByApp) assert.ok(a > 0, `.${cls} is queried by app.js but is on neither page`);
+  }
+  for (const attr of attrs) {
+    const a = attrCount(en, attr);
+    const b = attrCount(es, attr);
+    assert.equal(b, a, `[${attr}]: ${a} on / but ${b} on /es/`);
+    if (!code.includes(`${attr}="`)) assert.ok(a > 0, `[${attr}] is read by app.js but is on neither page`);
+  }
+
+  // The values app.js sends on as machine keys are identical; only display copy differs.
+  const values = (html, attr) => [...html.matchAll(new RegExp(`\\s${attr}="([^"]*)"`, 'g'))].map((m) => m[1]);
+  for (const attr of ['data-goal', 'data-owner', 'data-volume']) {
+    assert.deepEqual(values(es, attr), values(en, attr), `${attr} keys must not be translated`);
+  }
+  assert.deepEqual(values(en, 'data-goal'), ['family', 'kids', 'rental', 'office', 'legacy']);
+  // Form controls are read by name (leadForm.name, handbookForm.email, proForm.company…).
+  const controls = (html) => [...html.matchAll(/<(?:input|select|textarea)\b[^>]*?\sname="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(controls(es), controls(en), 'same form controls, same names, same order');
+  assert.deepEqual(controls(en), ['address', 'email', 'name', 'phone', 'company', 'address']);
+});
+
+test('/ and /es/ are one page structurally: same sections, same ids, same order', () => {
+  const en = stripComments(EN);
+  const es = stripComments(ES);
+  const shells = (html) => [...html.matchAll(/<section\b([^>]*)>/g)].map((m) => m[1].trim());
+  assert.equal(shells(en).length, 12);
+  assert.deepEqual(shells(es), shells(en), 'the twelve sections, in the same order, with the same classes and ids');
+  const ids = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids(es), ids(en), 'every id, in document order');
+  // The same links out, the same number of click-to-call links, the same assets.
+  const hrefs = (html) => [...html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map((m) => m[1]);
+  const notTheSwitch = (h) => h !== '/' && h !== '/es/';
+  assert.deepEqual(hrefs(es).filter(notTheSwitch), hrefs(en).filter(notTheSwitch), 'identical links apart from the language control');
+  assert.equal(hrefs(en).filter((h) => h === 'tel:+13235668096').length, 8);
+  const assets = (html) => [...html.matchAll(/<(?:img|script)\b[^>]*?\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(assets(es), assets(en), 'identical images and scripts');
+  // The hero trust line is built the same way on both pages: two unbreakable halves,
+  // with the separator inside the second so a phone wrap never strands it.
+  assert.match(es, /<p class="lc-hero-trust"><span class="lc-nowrap">Oficina de dibujo familiar desde 1991<\/span> <span class="lc-nowrap">· 5\.0 estrellas en Google, \d+ reseñas<\/span><\/p>/);
+  assert.match(en, /<p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm since 1991<\/span> <span class="lc-nowrap">· 5\.0 stars on Google, \d+ reviews<\/span><\/p>/);
+  assert.ok(!/<\/span> · <span/.test(es), 'no separator stranded between the spans on /es/');
+});
+
+test('the two pages agree on every JSON-LD node they share, and neither one rates the business', () => {
+  const graph = (html) => {
+    const out = {};
+    for (const [, raw] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      const block = JSON.parse(raw);
+      for (const node of block['@graph'] || [block]) out[node['@id']] = node;
+    }
+    return out;
+  };
+  const en = graph(EN);
+  const es = graph(ES);
+  const shared = Object.keys(es).filter((id) => id in en).sort();
+  assert.deepEqual(shared, ['https://lotcheck.diazblueprint.com/#website', 'https://www.diazblueprint.com/#business']);
+  // /es/ may say less about a shared node than / does, but never something different:
+  // the same @id with two values is two entities arguing.
+  for (const id of shared) {
+    for (const [key, value] of Object.entries(es[id])) {
+      assert.deepEqual(value, en[id][key], `${id}: "${key}" must say the same thing on both pages`);
+    }
+  }
+  assert.deepEqual(en['https://lotcheck.diazblueprint.com/#website'].inLanguage, ['en', 'es'], 'one site, two languages');
+  for (const [name, html] of [['/', EN], ['/es/', ES]]) {
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+    assert.equal((ld.match(/"@id": "https:\/\/www\.diazblueprint\.com\/#business"\s*,/g) || []).length, 1, `${name}: the business is defined once`);
+    for (const type of ['ProfessionalService', 'LocalBusiness', 'Organization']) {
+      const n = (ld.match(new RegExp(`"@type": "${type}"`, 'g')) || []).length;
+      assert.equal(n, type === 'ProfessionalService' ? 1 : 0, `${name}: exactly one business node, no second one under another type`);
+    }
+    assert.ok(!/aggregateRating|"review"|ratingValue|reviewCount/.test(ld), `${name}: no rating markup (self-serving review policy)`);
   }
 });
 

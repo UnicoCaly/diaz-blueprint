@@ -241,6 +241,21 @@ test('the Open Graph locale pairing is reciprocal, like the hreflang pairing', (
   assert.match(INDEX, /<meta property="og:locale:alternate" content="es_US" \/>/);
 });
 
+test('the English page declares the three hreflang alternates, with itself as x-default', () => {
+  // The inverse of what the holdback asserted. /es/ is deployed, so this page says so:
+  // en and x-default point here, es points at /es/. test/es.test.js holds /es/ to
+  // the identical set.
+  const HOME = 'https://lotcheck.diazblueprint.com/';
+  const alt = {};
+  for (const m of stripComments(INDEX).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)) {
+    assert.ok(!(m[1] in alt), `hreflang="${m[1]}" is declared once`);
+    alt[m[1]] = m[2];
+  }
+  assert.deepEqual(alt, { en: HOME, es: HOME + 'es/', 'x-default': HOME });
+  assert.match(INDEX, /<link rel="canonical" href="https:\/\/lotcheck\.diazblueprint\.com\/" \/>/, 'canonical is still the English URL');
+  assert.match(INDEX, /^<!DOCTYPE html>\s*\n<html lang="en">/, 'and the document is still English');
+});
+
 test('JSON-LD blocks still parse and keep the business and FAQ entities', () => {
   const blocks = [...INDEX.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   assert.equal(blocks.length, 2);
