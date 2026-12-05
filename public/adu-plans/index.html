@@ -35,6 +35,7 @@
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preload" as="image" href="/assets/photos/adu-stucco-1280.webp" imagesrcset="/assets/photos/adu-stucco-800.webp 800w, /assets/photos/adu-stucco-1280.webp 1280w, /assets/photos/adu-stucco-1600.webp 1600w" imagesizes="(min-width: 901px) 68vw, 100vw" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" />
@@ -83,7 +84,7 @@
       "name": "ADU Plans by City in Southeast LA | Diaz Blueprint",
       "description": "Permit-ready ADU plans, city by city: South Gate, Lynwood, Downey and Huntington Park. What each city offers, what it asks for, and what plans cost. 323.566.8096",
       "inLanguage": "en",
-      "dateModified": "2026-11-30",
+      "dateModified": "2026-12-04",
       "isPartOf": {
         "@id": "https://lotcheck.diazblueprint.com/#website"
       },
@@ -138,16 +139,19 @@
   <main id="main" tabindex="-1">
 
   <section class="dbp-hero cp-hero" id="top">
+    <div class="cp-photo"><img src="/assets/photos/adu-stucco-1280.webp" srcset="/assets/photos/adu-stucco-800.webp 800w, /assets/photos/adu-stucco-1280.webp 1280w, /assets/photos/adu-stucco-1600.webp 1600w" sizes="(min-width: 901px) 68vw, 100vw" width="1600" height="914" alt="A small detached unit with white stucco walls and a flat roof, in a gravel backyard behind block walls" style="--pos: 46% 55%; --pos-wide: 30% 55%" fetchpriority="high" decoding="async" /></div>
     <div class="dbp-hero__inner">
-      <p class="lc-kicker">ADU plans · Southeast Los Angeles</p>
-      <h1>ADU plans, city by city</h1>
-      <p class="dbp-hero__sub">California sets the floor. Each city adds its own rules, and some offer their own ready-made plans. Pick your city to see what it offers, what it asks for, and what plans cost.</p>
-      <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
-      <div class="cp-actions">
-        <a class="dbp-btn dbp-btn--primary" href="tel:+13235668096">Call 323.566.8096</a>
-        <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
+      <div class="cp-hero-copy">
+        <p class="lc-kicker">ADU plans · Southeast Los Angeles</p>
+        <h1>ADU plans, city by city</h1>
+        <p class="dbp-hero__sub">California sets the floor. Each city adds its own rules, and some offer their own ready-made plans. Pick your city to see what it offers, what it asks for, and what plans cost.</p>
+        <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
+        <div class="cp-actions">
+          <a class="dbp-btn dbp-btn--primary" href="tel:+13235668096">Call 323.566.8096</a>
+          <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
+        </div>
+        <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
       </div>
-      <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
     </div>
   </section>
 
@@ -233,7 +237,8 @@
     <p class="dbp-footer__legal">
       This page summarizes public city and state rules as we read them on the date shown. It is not a permit, a zoning
       determination, or a guarantee of approval. Your city sets the final requirements during plan check. Call us for a
-      look at your specific lot: <a href="tel:+13235668096">323.566.8096</a>.
+      look at your specific lot: <a href="tel:+13235668096">323.566.8096</a>. The photos are stock pictures that show the kind of
+      unit. They are not our projects.
     </p>
   </footer>
   <div class="cp-bar" role="region" aria-label="Contact Diaz Blueprint">

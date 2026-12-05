@@ -18,7 +18,7 @@ import CITIES from '../cities/index.mjs';
 
 export const ORIGIN = 'https://lotcheck.diazblueprint.com';
 export const BASE = '/adu-plans';
-export const MODIFIED = '2026-11-30';
+export const MODIFIED = '2026-12-04';
 const TEL = 'tel:+13235668096';
 const PHONE = '323.566.8096';
 const GA_ID = 'G-V1L46XX826';
@@ -39,6 +39,51 @@ function rich(s) {
 const cityUrl = (c) => `${ORIGIN}${BASE}/${c.slug}/`;
 const ext = (s) => `<a href="${e(s.url)}" target="_blank" rel="noopener">${e(s.label)}</a>`;
 
+/* Photos. These are Adobe Stock pictures that show the kind of unit. None is a Diaz
+   Blueprint project, the alt text never says so, and the footer tells the visitor.
+   Web copies come from scripts/prepare-photos.py. `pos` keeps the building in frame
+   when the photo is cropped; `wide` does the same for the hero on a wide screen, where
+   the photo sits to the right of the copy. Swap one for a real job by adding it here. */
+export const PHOTOS = {
+  'adu-stucco': { h: 914, pos: '46% 55%', wide: '30% 55%', alt: 'A small detached unit with white stucco walls and a flat roof, in a gravel backyard behind block walls' },
+  'adu-white': { h: 1067, pos: '58% 42%', alt: 'A detached backyard unit with white board-and-batten siding, sliding glass doors and a wood deck' },
+  'adu-framing-a': { h: 897, pos: '52% 50%', alt: 'A small detached unit under construction in a backyard' },
+  'adu-framing-b': { h: 897, pos: '52% 42%', alt: 'A detached unit being framed in a backyard, seen from above' },
+};
+export const PHOTO_WIDTHS = [800, 1280, 1600];
+const HERO_SIZES = '(min-width: 901px) 68vw, 100vw';
+const srcset = (name) => PHOTO_WIDTHS.map((w) => `/assets/photos/${name}-${w}.webp ${w}w`).join(', ');
+
+/** A photo in a clipped box. city.css makes it drift as the box crosses the screen. */
+function photo(name, { eager = false, sizes = '100vw' } = {}) {
+  const p = PHOTOS[name];
+  if (!p) throw new Error(`unknown photo: ${name}`);
+  const load = eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
+  const pos = `--pos: ${p.pos}${p.wide ? `; --pos-wide: ${p.wide}` : ''}`;
+  return `<div class="cp-photo"><img src="/assets/photos/${name}-1280.webp" srcset="${srcset(name)}" sizes="${sizes}" width="1600" height="${p.h}" alt="${e(p.alt)}" style="${pos}" ${load} /></div>`;
+}
+
+/** Which photo goes where. A city can override any of the three with `photos` in its data. */
+export function photosFor(c, cities = CITIES) {
+  const i = Math.max(0, cities.findIndex((x) => x.slug === c.slug));
+  return { hero: 'adu-stucco', build: i % 2 === 0 ? 'adu-framing-a' : 'adu-framing-b', close: 'adu-white', ...(c.photos || {}) };
+}
+
+/** A full-width photo with one line over it, between two sections. `parts` are the
+    sentences of the line, each on its own row; a part written as [text] is the accent. */
+function band(name, parts, sub) {
+  const line = parts.map((p) => (Array.isArray(p) ? `<span class="cp-band__accent">${e(p[0])}</span>` : `<span>${e(p)}</span>`)).join(' ');
+  return `
+  <div class="cp-band">
+    ${photo(name)}
+    <div class="cp-band__inner">
+      <p class="cp-band__line">${line}</p>
+      <p class="cp-band__sub">${rich(sub)}</p>
+    </div>
+  </div>
+`;
+}
+
 /* GA4 loads only on the production hostname, so a preview build or a local copy of
    these pages never sends a hit (wiki dashboard, item 10). */
 const ANALYTICS = `<script>
@@ -55,7 +100,11 @@ const ANALYTICS = `<script>
     })();
   </script>`;
 
-function head({ title, description, url, jsonld }) {
+function head({ title, description, url, jsonld, heroPhoto }) {
+  // The hero photo is the largest thing on the first screen, so the browser is told about it early.
+  const preload = heroPhoto
+    ? `\n  <link rel="preload" as="image" href="/assets/photos/${heroPhoto}-1280.webp" imagesrcset="${srcset(heroPhoto)}" imagesizes="${HERO_SIZES}" fetchpriority="high" />`
+    : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,7 +129,7 @@ function head({ title, description, url, jsonld }) {
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="manifest" href="/site.webmanifest" />${preload}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" />
@@ -139,7 +188,8 @@ function footer(cities, current) {
     <p class="dbp-footer__legal">
       This page summarizes public city and state rules as we read them on the date shown. It is not a permit, a zoning
       determination, or a guarantee of approval. Your city sets the final requirements during plan check. Call us for a
-      look at your specific lot: <a href="${TEL}">${PHONE}</a>.
+      look at your specific lot: <a href="${TEL}">${PHONE}</a>. The photos are stock pictures that show the kind of
+      unit. They are not our projects.
     </p>
   </footer>`;
 }
@@ -282,37 +332,41 @@ export function renderCity(c, cities = CITIES) {
   const faqs = c.faqs.map(([q, a]) => `<details><summary>${e(q)}</summary><p>${rich(a)}</p></details>`).join('\n        ');
   const sources = c.sources.map((s) => `<li>${ext(s)}</li>`).join('');
 
-  return `${head({ title: c.title, description: c.description, url, jsonld: cityJsonLd(c) })}
+  const ph = photosFor(c, cities);
+
+  return `${head({ title: c.title, description: c.description, url, jsonld: cityJsonLd(c), heroPhoto: ph.hero })}
 <body class="cp" data-city="${c.slug}" data-city-name="${e(c.name)}">
 ${header(c.name)}
 
   <main id="main" tabindex="-1">
 
   <section class="dbp-hero cp-hero" id="top">
+    ${photo(ph.hero, { eager: true, sizes: HERO_SIZES })}
     <div class="dbp-hero__inner">
-      <div class="cp-hero-grid">
-        <div class="cp-hero-copy">
-          <p class="lc-kicker">ADU plans · ${e(c.name)}, California</p>
-          <h1>ADU plans in ${e(c.name)}</h1>
-          <p class="dbp-hero__sub">${rich(c.lede)}</p>
-          <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
-          <div class="cp-actions">
-            <a class="dbp-btn dbp-btn--primary" href="${TEL}">Call ${PHONE}</a>
-            <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
-          </div>
-          <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
-          <p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm since 1991</span> <span class="lc-nowrap">· 5.0 stars on Google, 9 reviews</span></p>
+      <div class="cp-hero-copy">
+        <p class="lc-kicker">ADU plans · ${e(c.name)}, California</p>
+        <h1>ADU plans in ${e(c.name)}</h1>
+        <p class="dbp-hero__sub">${rich(c.lede)}</p>
+        <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
+        <div class="cp-actions">
+          <a class="dbp-btn dbp-btn--primary" href="${TEL}">Call ${PHONE}</a>
+          <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
         </div>
-        <aside class="cp-glance" aria-labelledby="glance-title">
-          <h2 class="cp-glance__title" id="glance-title">${e(c.name)} at a glance</h2>
-          <dl class="cp-glance__list">
-            ${glance}
-          </dl>
-          <p class="cp-glance__src">From the City's own pages and code. Updated ${e(c.updated)}.</p>
-        </aside>
+        <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
+        <p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm since 1991</span> <span class="lc-nowrap">· 5.0 stars on Google, 9 reviews</span></p>
       </div>
     </div>
   </section>
+
+  <div class="cp-glance-band">
+    <aside class="cp-glance" aria-labelledby="glance-title">
+      <h2 class="cp-glance__title" id="glance-title">${e(c.name)} at a glance</h2>
+      <dl class="cp-glance__list">
+            ${glance}
+      </dl>
+      <p class="cp-glance__src">From the City's own pages and code. Updated ${e(c.updated)}.</p>
+    </aside>
+  </div>
 
   <section class="dbp-section dbp-section--warm cp-check" id="check">
     <div class="dbp-section__inner dbp-section__inner--narrow">
@@ -336,7 +390,7 @@ ${header(c.name)}
     </div>
   </section>
 ${cityPlans}
-
+${band(ph.build, [['First the plans.'], 'Then the permit.', 'Then the build.'], 'We draw the plans and stay with them through plan check. Your contractor takes it from there.')}
   <section class="dbp-section" id="steps">
     <div class="dbp-section__inner">
       <h2>How it goes in ${e(c.name)}</h2>
@@ -416,7 +470,7 @@ ${cityPlans}
       </div>
     </div>
   </section>
-
+${band(ph.close, ['A casita for mom.', 'A rental that helps.', ['Room for the kids to stay close.']], 'It starts with knowing what your lot likely allows.')}
   <section class="dbp-section dbp-section--warm dbp-section--cta" id="call">
     <div class="dbp-section__inner dbp-section__inner--narrow">
       <h2>Talk to us about your ${e(c.name)} lot</h2>
@@ -487,23 +541,26 @@ export function renderHub(cities = CITIES) {
       },
     ],
   };
-  return `${head({ title, description, url, jsonld })}
+  return `${head({ title, description, url, jsonld, heroPhoto: 'adu-stucco' })}
 <body class="cp cp--hub" data-city="hub" data-city-name="">
 ${header('ADU plans')}
 
   <main id="main" tabindex="-1">
 
   <section class="dbp-hero cp-hero" id="top">
+    ${photo('adu-stucco', { eager: true, sizes: HERO_SIZES })}
     <div class="dbp-hero__inner">
-      <p class="lc-kicker">ADU plans · Southeast Los Angeles</p>
-      <h1>ADU plans, city by city</h1>
-      <p class="dbp-hero__sub">California sets the floor. Each city adds its own rules, and some offer their own ready-made plans. Pick your city to see what it offers, what it asks for, and what plans cost.</p>
-      <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
-      <div class="cp-actions">
-        <a class="dbp-btn dbp-btn--primary" href="${TEL}">Call ${PHONE}</a>
-        <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
+      <div class="cp-hero-copy">
+        <p class="lc-kicker">ADU plans · Southeast Los Angeles</p>
+        <h1>ADU plans, city by city</h1>
+        <p class="dbp-hero__sub">California sets the floor. Each city adds its own rules, and some offer their own ready-made plans. Pick your city to see what it offers, what it asks for, and what plans cost.</p>
+        <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
+        <div class="cp-actions">
+          <a class="dbp-btn dbp-btn--primary" href="${TEL}">Call ${PHONE}</a>
+          <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
+        </div>
+        <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
       </div>
-      <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
     </div>
   </section>
 

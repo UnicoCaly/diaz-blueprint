@@ -65,6 +65,17 @@ Added 2026-11-30 for South Gate, Lynwood, Downey and Huntington Park, plus a hub
     runs the check. The address is never in a URL, so it stays out of analytics and logs.
   - *Callback form:* posts to the same Formspree inbox as the Lot Check, with the city in the
     subject line.
+- **Photos:** a hero photo and two photo bands per page, from `public/assets/photos/`. They
+  are Adobe Stock pictures, not Diaz Blueprint projects; no description says otherwise and the
+  footer tells the visitor. `PHOTOS` in `scripts/build-cities.mjs` lists them (description,
+  crop position); `photosFor()` picks the three for a page, and a city can override any of
+  them with `photos: { hero, build, close }` in its data file. To add one:
+  `python3 scripts/prepare-photos.py <original> <name>` writes the three web sizes; then add
+  `<name>` to `PHOTOS`. Originals stay out of the repository.
+- **Parallax:** CSS only (`public/city.css`, "Photos and parallax"). A photo is taller than
+  its box and drifts as the box crosses the screen, using scroll-driven animations. It is a
+  still photo where the browser does not support them and for anyone who has asked for
+  reduced motion. No scroll listener, nothing fixed to the viewport.
 - **Analytics:** GA4 loads on these pages only when the hostname is
   `lotcheck.diazblueprint.com`, so previews and local copies send nothing. Events:
   `click_to_call`, `city_path_pick`, `lot_check_handoff_start`, `generate_lead`, each with

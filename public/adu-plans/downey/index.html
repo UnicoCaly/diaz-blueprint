@@ -35,6 +35,7 @@
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preload" as="image" href="/assets/photos/adu-stucco-1280.webp" imagesrcset="/assets/photos/adu-stucco-800.webp 800w, /assets/photos/adu-stucco-1280.webp 1280w, /assets/photos/adu-stucco-1600.webp 1600w" imagesizes="(min-width: 901px) 68vw, 100vw" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" />
@@ -83,7 +84,7 @@
       "name": "ADU Plans in Downey, CA | Diaz Blueprint",
       "description": "Permit-ready ADU and garage conversion plans for Downey homes, from $4,800, structural and Title 24 included. Hablamos Español. 323.566.8096",
       "inLanguage": "en",
-      "dateModified": "2026-11-30",
+      "dateModified": "2026-12-04",
       "isPartOf": {
         "@id": "https://lotcheck.diazblueprint.com/#website"
       },
@@ -196,35 +197,37 @@
   <main id="main" tabindex="-1">
 
   <section class="dbp-hero cp-hero" id="top">
+    <div class="cp-photo"><img src="/assets/photos/adu-stucco-1280.webp" srcset="/assets/photos/adu-stucco-800.webp 800w, /assets/photos/adu-stucco-1280.webp 1280w, /assets/photos/adu-stucco-1600.webp 1600w" sizes="(min-width: 901px) 68vw, 100vw" width="1600" height="914" alt="A small detached unit with white stucco walls and a flat roof, in a gravel backyard behind block walls" style="--pos: 46% 55%; --pos-wide: 30% 55%" fetchpriority="high" decoding="async" /></div>
     <div class="dbp-hero__inner">
-      <div class="cp-hero-grid">
-        <div class="cp-hero-copy">
-          <p class="lc-kicker">ADU plans · Downey, California</p>
-          <h1>ADU plans in Downey</h1>
-          <p class="dbp-hero__sub">In Downey, a single-family lot can have up to two ADUs and a junior ADU. The City has no ready-made plans to hand you, so every ADU here starts with a set drawn for the lot. That is our work.</p>
-          <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
-          <div class="cp-actions">
-            <a class="dbp-btn dbp-btn--primary" href="tel:+13235668096">Call 323.566.8096</a>
-            <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
-          </div>
-          <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
-          <p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm since 1991</span> <span class="lc-nowrap">· 5.0 stars on Google, 9 reviews</span></p>
+      <div class="cp-hero-copy">
+        <p class="lc-kicker">ADU plans · Downey, California</p>
+        <h1>ADU plans in Downey</h1>
+        <p class="dbp-hero__sub">In Downey, a single-family lot can have up to two ADUs and a junior ADU. The City has no ready-made plans to hand you, so every ADU here starts with a set drawn for the lot. That is our work.</p>
+        <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
+        <div class="cp-actions">
+          <a class="dbp-btn dbp-btn--primary" href="tel:+13235668096">Call 323.566.8096</a>
+          <a class="dbp-btn dbp-btn--outline" href="#check">Check my lot, free</a>
         </div>
-        <aside class="cp-glance" aria-labelledby="glance-title">
-          <h2 class="cp-glance__title" id="glance-title">Downey at a glance</h2>
-          <dl class="cp-glance__list">
+        <p class="lc-hero-trust">Monday to Friday, 9 to 5. A real person answers, in English or Spanish.</p>
+        <p class="lc-hero-trust"><span class="lc-nowrap">Family drafting firm since 1991</span> <span class="lc-nowrap">· 5.0 stars on Google, 9 reviews</span></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cp-glance-band">
+    <aside class="cp-glance" aria-labelledby="glance-title">
+      <h2 class="cp-glance__title" id="glance-title">Downey at a glance</h2>
+      <dl class="cp-glance__list">
             <div class="cp-glance__row"><dt>Pre-approved plans from the City</dt><dd>None available as of July 28, 2026</dd></div>
             <div class="cp-glance__row"><dt>On a single-family lot</dt><dd>Up to 2 ADUs and 1 junior ADU</dd></div>
             <div class="cp-glance__row"><dt>Largest ADU</dt><dd>850 sq ft, or 1,000 with 2 or more bedrooms</dd></div>
             <div class="cp-glance__row"><dt>Exempt from lot coverage and design rules</dt><dd>ADUs of 800 sq ft or less</dd></div>
             <div class="cp-glance__row"><dt>How plans go in</dt><dd>Online only, since July 1, 2026</dd></div>
             <div class="cp-glance__row"><dt>City decision</dt><dd>60 days once the application is complete</dd></div>
-          </dl>
-          <p class="cp-glance__src">From the City's own pages and code. Updated December 2026.</p>
-        </aside>
-      </div>
-    </div>
-  </section>
+      </dl>
+      <p class="cp-glance__src">From the City's own pages and code. Updated December 2026.</p>
+    </aside>
+  </div>
 
   <section class="dbp-section dbp-section--warm cp-check" id="check">
     <div class="dbp-section__inner dbp-section__inner--narrow">
@@ -325,6 +328,14 @@
   </section>
 
 
+  <div class="cp-band">
+    <div class="cp-photo"><img src="/assets/photos/adu-framing-a-1280.webp" srcset="/assets/photos/adu-framing-a-800.webp 800w, /assets/photos/adu-framing-a-1280.webp 1280w, /assets/photos/adu-framing-a-1600.webp 1600w" sizes="100vw" width="1600" height="897" alt="A small detached unit under construction in a backyard" style="--pos: 52% 50%" loading="lazy" decoding="async" /></div>
+    <div class="cp-band__inner">
+      <p class="cp-band__line"><span class="cp-band__accent">First the plans.</span> <span>Then the permit.</span> <span>Then the build.</span></p>
+      <p class="cp-band__sub">We draw the plans and stay with them through plan check. Your contractor takes it from there.</p>
+    </div>
+  </div>
+
   <section class="dbp-section" id="steps">
     <div class="dbp-section__inner">
       <h2>How it goes in Downey</h2>
@@ -421,6 +432,14 @@
     </div>
   </section>
 
+  <div class="cp-band">
+    <div class="cp-photo"><img src="/assets/photos/adu-white-1280.webp" srcset="/assets/photos/adu-white-800.webp 800w, /assets/photos/adu-white-1280.webp 1280w, /assets/photos/adu-white-1600.webp 1600w" sizes="100vw" width="1600" height="1067" alt="A detached backyard unit with white board-and-batten siding, sliding glass doors and a wood deck" style="--pos: 58% 42%" loading="lazy" decoding="async" /></div>
+    <div class="cp-band__inner">
+      <p class="cp-band__line"><span>A casita for mom.</span> <span>A rental that helps.</span> <span class="cp-band__accent">Room for the kids to stay close.</span></p>
+      <p class="cp-band__sub">It starts with knowing what your lot likely allows.</p>
+    </div>
+  </div>
+
   <section class="dbp-section dbp-section--warm dbp-section--cta" id="call">
     <div class="dbp-section__inner dbp-section__inner--narrow">
       <h2>Talk to us about your Downey lot</h2>
@@ -470,7 +489,8 @@
     <p class="dbp-footer__legal">
       This page summarizes public city and state rules as we read them on the date shown. It is not a permit, a zoning
       determination, or a guarantee of approval. Your city sets the final requirements during plan check. Call us for a
-      look at your specific lot: <a href="tel:+13235668096">323.566.8096</a>.
+      look at your specific lot: <a href="tel:+13235668096">323.566.8096</a>. The photos are stock pictures that show the kind of
+      unit. They are not our projects.
     </p>
   </footer>
   <div class="cp-bar" role="region" aria-label="Contact Diaz Blueprint">

@@ -9,9 +9,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import CITIES from '../cities/index.mjs';
-import { renderCity, renderHub, sitemapBlock, ORIGIN, BASE } from '../scripts/build-cities.mjs';
+import { renderCity, renderHub, sitemapBlock, photosFor, PHOTOS, PHOTO_WIDTHS, ORIGIN, BASE } from '../scripts/build-cities.mjs';
 import { assertVoice } from './helpers.js';
 
 const read = (p) => readFileSync(new URL(`../public/${p}`, import.meta.url), 'utf8');
@@ -158,6 +158,51 @@ test('callback leads go to the same inbox as the Lot Check', () => {
   assert.equal(inbox(CITY_JS), inbox(APP));
   assert.match(CITY_JS, /kind: 'callback'/);
   assert.match(CITY_JS, /city: CITY_NAME \|\| CITY/);
+});
+
+test('photos: each one a page uses is on disk in every size, sized, described and loaded in order', () => {
+  const photoImgs = (html) => html.match(/<div class="cp-photo"><img [^>]*>/g) || [];
+  for (const c of CITIES) {
+    const html = renderCity(c);
+    const names = Object.values(photosFor(c));
+    assert.equal(names.length, 3, `${c.slug}: a hero photo and two bands`);
+    for (const name of names) {
+      assert.ok(PHOTOS[name], `${c.slug}: ${name} is in the photo list`);
+      for (const w of PHOTO_WIDTHS) {
+        assert.ok(existsSync(new URL(`../public/assets/photos/${name}-${w}.webp`, import.meta.url)), `${name}-${w}.webp exists`);
+      }
+      assert.ok(html.includes(`src="/assets/photos/${name}-1280.webp"`), `${c.slug}: ${name} is on the page`);
+    }
+    const imgs = photoImgs(html);
+    assert.equal(imgs.length, 3);
+    for (const img of imgs) {
+      assert.match(img, / width="1600" height="\d+" /, 'width and height are set, so nothing jumps as it loads');
+      assert.match(img, / alt="[^"]{20,}"/, 'the photo is described');
+    }
+    assert.match(imgs[0], /fetchpriority="high"/, 'the hero photo loads first');
+    assert.ok(!/loading="lazy"/.test(imgs[0]));
+    for (const img of imgs.slice(1)) assert.match(img, /loading="lazy"/, 'photos further down wait until they are near');
+    assert.match(html, /<link rel="preload" as="image" href="\/assets\/photos\/[a-z-]+-1280\.webp" imagesrcset=/);
+  }
+  assert.equal(photoImgs(renderHub()).length, 1, 'the hub has the hero photo');
+});
+
+test('photos: they are stock pictures, and the pages say so', () => {
+  for (const html of [...CITIES.map((c) => renderCity(c)), renderHub()]) {
+    assert.ok(text(html).includes('The photos are stock pictures that show the kind of unit. They are not our projects.'));
+  }
+  // No description may claim a place, a client or the firm's own work.
+  for (const [name, p] of Object.entries(PHOTOS)) {
+    assert.ok(!/diaz|\bour\b|\bwe\b|south gate|lynwood|downey|huntington|client|project/i.test(p.alt), `${name}: the description claims nothing`);
+  }
+});
+
+test('parallax is CSS only, and stays off for reduced motion and where it is not supported', () => {
+  assert.match(CITY_CSS, /@media \(prefers-reduced-motion: no-preference\) \{\s*@supports \(animation-timeline: view\(\)\) \{/);
+  const outside = CITY_CSS.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}\n/, '');
+  assert.ok(!/animation(-timeline)?:/.test(outside), 'no animation is declared outside that guard');
+  assert.ok(!/background-attachment:\s*fixed/.test(CITY_CSS), 'nothing is fixed to the viewport');
+  assert.ok(!/addEventListener\('scroll'/.test(CITY_JS), 'no scroll listener');
 });
 
 test('the phone action bar leaves room for itself and respects the safe area', () => {
