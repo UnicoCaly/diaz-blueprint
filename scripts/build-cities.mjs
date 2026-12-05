@@ -64,9 +64,8 @@ function photo(name, { eager = false, sizes = '100vw' } = {}) {
 }
 
 /** Which photo goes where. A city can override any of the three with `photos` in its data. */
-export function photosFor(c, cities = CITIES) {
-  const i = Math.max(0, cities.findIndex((x) => x.slug === c.slug));
-  return { hero: 'adu-stucco', build: i % 2 === 0 ? 'adu-framing-a' : 'adu-framing-b', close: 'adu-white', ...(c.photos || {}) };
+export function photosFor(c) {
+  return { hero: 'adu-stucco', build: 'adu-framing-a', close: 'adu-white', ...(c.photos || {}) };
 }
 
 /** A full-width photo with one line over it, between two sections. `parts` are the
@@ -332,7 +331,7 @@ export function renderCity(c, cities = CITIES) {
   const faqs = c.faqs.map(([q, a]) => `<details><summary>${e(q)}</summary><p>${rich(a)}</p></details>`).join('\n        ');
   const sources = c.sources.map((s) => `<li>${ext(s)}</li>`).join('');
 
-  const ph = photosFor(c, cities);
+  const ph = photosFor(c);
 
   return `${head({ title: c.title, description: c.description, url, jsonld: cityJsonLd(c), heroPhoto: ph.hero })}
 <body class="cp" data-city="${c.slug}" data-city-name="${e(c.name)}">
@@ -509,12 +508,13 @@ ${bar}
 
 export function renderHub(cities = CITIES) {
   const url = `${ORIGIN}${BASE}/`;
-  const title = 'ADU Plans by City in Southeast LA | Diaz Blueprint';
-  const description = 'Permit-ready ADU plans, city by city: South Gate, Lynwood, Downey and Huntington Park. What each city offers, what it asks for, and what plans cost. 323.566.8096';
+  const title = 'ADU Plans by City in Los Angeles County | Diaz Blueprint';
+  const description = `Permit-ready ADU plans for ${cities.length} cities in Los Angeles County. What each city offers, what it asks for, and what plans cost. Hablamos Español. 323.566.8096`;
+  const chips = cities.map((c) => `<a class="lc-chipbtn" href="${BASE}/${c.slug}/">${e(c.name)}</a>`).join('\n          ');
   const cards = cities
     .map(
       (c) => `<a class="dbp-card cp-citycard" href="${BASE}/${c.slug}/">
-          <h2>${e(c.name)}</h2>
+          <h3>${e(c.name)}</h3>
           <dl>
             ${c.glance.slice(0, 3).map(([k, v]) => `<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('\n            ')}
           </dl>
@@ -551,7 +551,7 @@ ${header('ADU plans')}
     ${photo('adu-stucco', { eager: true, sizes: HERO_SIZES })}
     <div class="dbp-hero__inner">
       <div class="cp-hero-copy">
-        <p class="lc-kicker">ADU plans · Southeast Los Angeles</p>
+        <p class="lc-kicker">ADU plans · Los Angeles County</p>
         <h1>ADU plans, city by city</h1>
         <p class="dbp-hero__sub">California sets the floor. Each city adds its own rules, and some offer their own ready-made plans. Pick your city to see what it offers, what it asks for, and what plans cost.</p>
         <p class="cp-price"><strong>Plan sets start at $4,800.</strong> Structural and Title 24 energy calculations are included.</p>
@@ -566,6 +566,10 @@ ${header('ADU plans')}
 
   <section class="dbp-section" id="cities">
     <div class="dbp-section__inner">
+      <h2>Pick your city</h2>
+      <nav class="cp-citychips" aria-label="Cities">
+          ${chips}
+      </nav>
       <div class="cp-citygrid">
         ${cards}
       </div>

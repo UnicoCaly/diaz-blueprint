@@ -11,6 +11,8 @@ export default {
   slug: 'huntington-park',
   name: 'Huntington Park',
   updated: 'December 2026',
+  // The framing photo this page launched with on 2026-12-04. Other pages use the default.
+  photos: { build: 'adu-framing-b' },
   title: 'ADU Plans in Huntington Park, CA | Diaz Blueprint',
   description:
     'Permit-ready ADU and garage conversion plans for Huntington Park homes, from $4,800, structural and Title 24 included. Hablamos Español. 323.566.8096',

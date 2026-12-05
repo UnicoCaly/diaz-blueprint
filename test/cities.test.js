@@ -128,6 +128,13 @@ test('the hub lists every city and is in the sitemap', () => {
     assert.ok(SITEMAP.includes(`<loc>${ORIGIN}${BASE}/${c.slug}/</loc>`), `sitemap lists ${c.slug}`);
   }
   assert.ok(SITEMAP.includes(`<loc>${ORIGIN}${BASE}/</loc>`));
+  // A row of city links sits above the cards, so a long list is one tap on a phone.
+  const chips = hub.match(/<nav class="cp-citychips"[\s\S]*?<\/nav>/)[0];
+  assert.equal((chips.match(/<a class="lc-chipbtn" href="/g) || []).length, CITIES.length, 'one link per city above the cards');
+  const names = CITIES.map((c) => c.name);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)), 'cities are listed in alphabetical order');
+  const desc = hub.match(/<meta name="description" content="([^"]*)"/)[1];
+  assert.ok(desc.length <= 165 && desc.includes('323.566.8096') && desc.includes(`${CITIES.length} cities`), `hub description (${desc.length} characters)`);
   // The hub repeats each city's first three "at a glance" rows, so the cities' own wording
   // (a city requiring an engineer's or architect's stamp, say) is removed first, as above.
   let voiced = text(hub);

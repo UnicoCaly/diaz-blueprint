@@ -10,6 +10,8 @@ export default {
   slug: 'lynwood',
   name: 'Lynwood',
   updated: 'December 2026',
+  // The framing photo this page launched with on 2026-12-04. Other pages use the default.
+  photos: { build: 'adu-framing-b' },
   title: 'ADU Plans in Lynwood, CA | Diaz Blueprint',
   description:
     'ADU and garage conversion plans in Lynwood, from $4,800, structural included. Our office is on Long Beach Blvd. Hablamos Español. 323.566.8096',

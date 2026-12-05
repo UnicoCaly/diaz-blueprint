@@ -49,10 +49,19 @@ checks the fallbacks still clear their header, and
 ### City landing pages (`/adu-plans/<city>/`)
 One page per city, built from data, on the same Cloudflare Pages project as the Lot Check.
 Added 2026-11-30 for South Gate, Lynwood, Downey and Huntington Park, plus a hub at
-`/adu-plans/`.
+`/adu-plans/`. Ten more were added in December 2026: Bellflower, Carson, Compton, Gardena,
+Lakewood, Long Beach, Norwalk, Paramount, Pico Rivera and Torrance.
 
 - **Data:** `cities/<city>.mjs`, one file per city. Every city fact in it was read from that
-  city's own website or municipal code; `sources` lists where. `cities/index.mjs` sets the order.
+  city's own website or municipal code; `sources` lists where. `cities/index.mjs` lists the
+  cities, and the hub shows them alphabetically.
+- **Adding a city:** `cities/RESEARCH.md` is the brief: what to find, the state-law baseline,
+  the shape of the data file, the wording rules, and how to record evidence (one entry per
+  fact, with the address and the exact words). Then
+  `python3 scripts/check-city-facts.py <folder of *.facts.json> [slug]` fetches each address
+  as plain curl and looks for the words. A site that refuses is reported as "refused" and is
+  read by a person in a browser; the script never pretends to be one. A quote that is found
+  proves the words are there, not that the claim is right, so a person still reads the claims.
 - **Template and build:** `node scripts/build-cities.mjs` writes
   `public/adu-plans/<city>/index.html`, the hub, and the city block in `public/sitemap.xml`.
   The output is committed, so Cloudflare needs no build step.
