@@ -18,7 +18,7 @@ import CITIES from '../cities/index.mjs';
 
 export const ORIGIN = 'https://lotcheck.diazblueprint.com';
 export const BASE = '/adu-plans';
-export const MODIFIED = '2026-12-04';
+export const MODIFIED = '2026-12-05';
 const TEL = 'tel:+13235668096';
 const PHONE = '323.566.8096';
 const GA_ID = 'G-V1L46XX826';

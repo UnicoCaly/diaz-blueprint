@@ -4,13 +4,16 @@
 // the ordinance, the ordinance is used.
 //
 // comptoncity.org refuses automated requests. Its pages were read in a browser, by eye, on
-// 2026-12-05. Its PDFs (the plan sets' title sheets and the two fact sheets) download instead
-// of opening and have NOT been read that way, so nothing on this page rests on them: no plan
-// sizes, no bathroom counts, no code year. See reports/2026-12-04-city-research/compton.md
-// for what goes back on the page once a person has read those files.
+// 2026-12-05. Its PDFs (four plan sets and two fact sheets) download instead of opening; with
+// Carlos's go-ahead they were fetched in the browser the same day and their text read there.
+// Plan sizes, bedroom and bath counts, the code year and the fact-sheet claims below come from
+// those files. Where the City's web labels differ from the title sheets (Plan 447 is labelled
+// "one bedroom" but drawn as a studio), the title sheets are used.
 const SITE = 'https://www.comptoncity.org/departments';
 const ADU = `${SITE}/community-development/accessory-dwelling-units`;
 const FAQ = `${SITE}/community-development/accessory-dwelling-units/faq`;
+const FACT_SHEET = 'https://www.comptoncity.org/home/showpublisheddocument/10924/638549017433730000';
+const FACT_SHEET_ES = 'https://www.comptoncity.org/home/showpublisheddocument/10926/638549018259530000';
 const BUILDING = `${SITE}/building-and-safety`;
 const PLANNING = `${SITE}/community-development`;
 const ORDINANCE = 'https://ecode360.com/CO4057/laws/LF1531862.pdf';
@@ -27,7 +30,7 @@ export default {
   description:
     "ADU and garage conversion plans for Compton homes, from $4,800. See what the City's free plan sets cover and what your lot needs. Hablamos Español. 323.566.8096",
   lede:
-    "Compton posts four ADU plan sets that are free to use, from a one-bedroom to a three-bedroom, all new detached construction. The City says they come without a site plan, structural details or energy calculations, and that you add your own. For some lots they are the right place to start. For others you need a set drawn for your house.",
+    "Compton posts four ADU plan sets that are free to use: a studio and one, two and three bedroom units, all new detached construction. The City says they come without a site plan, structural details or energy calculations, and that you add your own. For some lots they are the right place to start. For others you need a set drawn for your house.",
   glance: [
     ["The City's free plan sets", '4, all new detached units'],
     ['What they leave to you', 'Site plan, structural details, energy calculations'],
@@ -41,12 +44,12 @@ export default {
       pick: 'Open space in the yard',
       title: "One of the City's plan sets, or a set of your own",
       body: [
-        "Compton's page lists four plan sets: two one-bedroom plans, numbered 447 and 650, a two-bedroom, 750, and a three-bedroom, 1000. All are new detached units, and the City lists a slab and a raised foundation version of each.",
+        "Compton's four plan sets are a studio of 447 square feet, a one-bedroom of 630, a two-bedroom of about 744 and a three-bedroom of 1,000. All are new detached units, and the City lists a slab and a raised foundation version of each.",
         "The City's page says they can't be changed and must be used as is. The first three need a building permit review only. The three-bedroom also needs a Planning review. For a different size or shape you need a set of your own. The ordinance allows a detached ADU of up to 850 square feet, or 1,000 with more than one bedroom.",
       ],
       need: [
         'A site plan of your lot',
-        'Structural details for your site',
+        'Structural sheets prepared by an engineer for your site',
         'Title 24 energy calculations',
         'Enough clear yard for the unit and its 4-foot setbacks',
       ],
@@ -90,17 +93,17 @@ export default {
   cityPlans: {
     heading: "What the City's plan sets cover",
     intro: 'The City of Compton posts four conceptual ADU plan sets, prepared with the Southern California Association of Governments. They are free to use, and all four are new detached units.',
-    head: ['Plan', "The City's label", 'Foundation', 'City review'],
+    head: ['Plan', 'What it is', 'Size', 'City review'],
     rows: [
-      ['Plan 447', 'One bedroom detached unit', 'Slab or raised', 'Building permit review only'],
-      ['Plan 650', 'One bedroom detached unit', 'Slab or raised', 'Building permit review only'],
-      ['Plan 750', 'Two bedroom detached unit', 'Slab or raised', 'Building permit review only'],
-      ['Plan 1000', 'Three bedroom detached unit', 'Slab or raised', 'Also needs a Planning review'],
+      ['Plan 447', 'Studio, one bath', '447 sq ft', 'Building permit review only'],
+      ['Plan 650', 'One bedroom, one bath', '630 sq ft', 'Building permit review only'],
+      ['Plan 750', 'Two bedrooms, two baths', 'About 744 sq ft', 'Building permit review only'],
+      ['Plan 1000', 'Three bedrooms, two baths', '1,000 sq ft', 'Also needs a Planning review'],
     ],
     leaves: [
-      "The City's page says the sets do not include a site plan, structural details or energy calculations, and that you prepare your own and attach them.",
+      'The City\'s page says the sets do not include a site plan, structural details or energy calculations, and that you prepare your own and attach them. On each title sheet the structural sheets carry the note "Must be created by licensed structural or civil engineer for site-specific conditions."',
       'The same page says there can be no changes to the sets. If you need a different size, a different layout or a garage conversion, you need a set of your own.',
-      "The City's page lists the sets by plan number and bedrooms. It gives no exact sizes and no date, so read the title sheet of the set you want, and ask which code year it was drawn to. The City's ADU checklist, revised January 5, 2026, asks for the 2025 codes. The City recommends talking with Building and Safety about how to use the sets. Do that before you count on one.",
+      "The sets are dated May 31, 2024 and list the 2022 building codes. The City's ADU checklist, revised January 5, 2026, asks for the 2025 codes, and the sets themselves say standard plans are renewed at every code cycle. The City recommends talking with Building and Safety about how to use the sets. Do that before you count on one.",
       'Our sets include the structural drawings and calculations, prepared with a licensed structural engineer, and the Title 24 energy calculations.',
     ],
     source: { label: 'City of Compton Accessory Dwelling Units page', url: ADU },
@@ -116,7 +119,7 @@ export default {
   costs: {
     rows: [
       ['Our plan set', 'From $4,800', 'Priced by your project. A full ADU set typically runs $9,000 to $14,000, with structural and Title 24 energy calculations included.'],
-      ["The City's plan sets", 'Free to use', "According to the City's ADU page. The site plan, structural details and energy calculations are yours to add, and the set still goes through the City's building permit review."],
+      ["The City's plan sets", 'Free to use', "According to the City's ADU page. The site plan, structural details and energy calculations are yours to add, and the City's review and permit fees still apply."],
       ['Impact fees', 'None at 750 sq ft or less', 'Larger ADUs pay in proportion to the main house.'],
       ['Compton Unified school fee', 'Projects over 500 sq ft', "The City's ADU form says the district's fee applies to a project over 500 square feet. Under state law it doesn't apply to an ADU under 500. Ask the district for the current rate."],
     ],
@@ -146,17 +149,18 @@ export default {
     links: [
       { label: 'City of Compton Accessory Dwelling Units page', url: ADU },
       { label: 'ADU plan requirements, Form B-029 (revised January 5, 2026)', url: CHECKLIST },
-      { label: 'City of Compton ADU FAQ', url: FAQ },
+      { label: 'Planos de UVA Preaprobados, Hoja Informativa (Ciudad de Compton)', url: FACT_SHEET_ES, lang: 'es' },
     ],
   },
   faqs: [
-    ['Does Compton have free or pre-approved ADU plans?', "Yes. The City posts four plan sets and says they are free to use, from a one-bedroom to a three-bedroom, all new detached construction. The City calls them conceptual plan sets. They come without a site plan, structural details or energy calculations, so you still need those drawn for your lot."],
-    ["Can I change one of the City's plan sets?", "The City's ADU page says no: there can be no changes, and the sets must be used as is. If you need a different layout, a different size or a garage conversion, plan on a set of your own."],
+    ['Does Compton have free or pre-approved ADU plans?', "Yes. The City posts four plan sets and says they are free to use: a studio and one, two and three bedroom units, all new detached construction. They come without a site plan, structural details or energy calculations, so you still need those drawn for your lot. The City's fact sheet describes five plans with structural sheets and energy calculations included. The four sets posted on its ADU page don't have them."],
+    ["Can I change one of the City's plan sets?", "The City's ADU page says no: the sets must be used as is. Its fact sheet allows small changes, such as a different water heater or changes to the doors and windows, and says other changes will most likely send the application through a standard plan check. If you need a different layout, plan on a set of your own."],
     ['Who can draw ADU plans in Compton?', "The ADU plan requirements form linked from the City's ADU page says plans may be drawn by a licensed Architect or Engineer, the Property Owner/Builder, Design Consultant, licensed Contractor or other qualified person, and that the person who prepares them signs them. It asks for structural plans for a detached ADU and for any structural change. Our sets include the structural drawings and calculations, prepared with a licensed structural engineer."],
     ['Can I convert my garage in Compton?', "Likely yes. A garage you convert keeps the setbacks it has, and you don't have to replace its parking. The City's free plan sets are all new detached units, so a conversion needs its own set. Once the garage is an ADU, Compton's ordinance limits later additions to the main house to 300 square feet."],
   ],
   allowTerms: [
     'a licensed Architect or Engineer, the Property Owner/Builder, Design Consultant, licensed Contractor or other qualified person',
+    'licensed structural or civil engineer',
     'a licensed structural engineer',
   ],
   sources: [
@@ -166,6 +170,7 @@ export default {
     { label: 'ADU plan requirements, Form B-029 (revised January 5, 2026)', url: CHECKLIST },
     { label: 'ADU plan requirements form linked from the ADU page (who may draw plans, school fee)', url: PLAN_FORM },
     { label: 'Residential plan check submittal requirements, Form B-006 (January 5, 2026)', url: SUBMITTAL },
+    { label: 'Pre-Approved ADU Plans fact sheet (City of Compton)', url: FACT_SHEET },
     { label: 'City of Compton Building and Safety Department (phone and hours)', url: BUILDING },
     { label: 'City of Compton Community Development Department (Planning counter hours)', url: PLANNING },
     { label: "California HCD review of Compton's ADU ordinance, April 9, 2025", url: STATE_REVIEW },
